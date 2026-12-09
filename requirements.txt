@@ -11,3 +11,5 @@ colorgram.py
 redis
 sqlalchemy<2.1
 alembic
+requests
+pywebpush
