@@ -340,23 +340,6 @@
             "description": "Themes made in collaboration with our amazing partners.",
             "themes": [
                 {
-                    "id": "sudomemo",
-                    "name": "Sudomemo",
-                    "description": "It's raining frogs n' stars, from out of the sky!",
-                    "price": 300,
-                    "base": "#86bc3b",
-                    "dark": "#2f5d2b",
-                    "light": "#a8d95f",
-                    "soft": "#eaf4da",
-                    "rgb": "134, 188, 59",
-                    "dark_rgb": "47, 93, 43",
-                    "transparent": "rgba(134, 188, 59, 0.18)",
-                    "font": "Quicksand-SemiBold",
-                    "background": "Frogs_n_Stars.png",
-                    "bgm": "Background_Music.mp3",
-                    "bg-type": 2
-                },
-                {
                     "id": "satellaview-the-skyline",
                     "name": "Satellaview+",
                     "description": "The famous BS-X title screen, crafted for your Checkout page!",
