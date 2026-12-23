@@ -15,7 +15,7 @@ import io
 import zipfile
 from datetime import datetime, timedelta
 from utils.auth import get_user_profile, build_user_info
-from utils.helpers import parse_int
+from utils.helpers import parse_int, parse_page
 from utils.utils import (
     get_serial_prefixes,
     build_serial_to_wii_mapping,
@@ -477,9 +477,7 @@ def recommendations():
     if sort_by not in ("recommendation_percent", "last_recommended"):
         sort_by = "recommendation_percent"
 
-    page = parse_int(request.args.get("page", "1"))
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -512,9 +510,9 @@ def recommendation_averages():
     if not game_id:
         return jsonify({"error": "game_id is required"}), 400
 
-    gender = parse_int(request.args.get("gender", ""))
-    age_min = parse_int(request.args.get("age_min", ""))
-    age_max = parse_int(request.args.get("age_max", ""))
+    gender = parse_int(request.args.get("gender", ""), default=None)
+    age_min = parse_int(request.args.get("age_min", ""), default=None)
+    age_max = parse_int(request.args.get("age_max", ""), default=None)
 
     averages = fetch_recommendation_averages(
         game_id[:3], gender=gender, age_min=age_min, age_max=age_max
@@ -555,9 +553,7 @@ def time_played():
     if sort_by not in ("time_played", "times_played", "last_played"):
         sort_by = "time_played"
 
-    page = parse_int(request.args.get("page", "1"))
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -600,9 +596,7 @@ def favorites():
     if not serial_has_time_played(serial_prefixes):
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"))
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -656,9 +650,7 @@ def polls():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"))
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -693,9 +685,7 @@ def suggestions():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"))
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -730,9 +720,7 @@ def contest_submissions():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"))
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
