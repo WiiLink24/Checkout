@@ -171,7 +171,7 @@ def find_user_by_wii_number(wii_number, attempt=0):
     Returns the first matching user or None (there can only be one).
     """
 
-    # We skip requesting the data from Authentik if we have a cached result
+    # We skip requesting the data from Authentik if we have a cached result
     cache_key = _wii_user_cache_key(wii_number) if attempt == 0 else None
     if cache_key:
         cached = cache.get(cache_key)
@@ -203,9 +203,7 @@ def find_user_by_wii_number(wii_number, attempt=0):
             return user
 
     if cache_key:
-        cache.set(
-            cache_key, {"user": None}, timeout=_AUTHENTIK_USER_CACHE_TTL
-        )
+        cache.set(cache_key, {"user": None}, timeout=_AUTHENTIK_USER_CACHE_TTL)
     return None
 
 
