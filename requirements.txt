@@ -11,5 +11,5 @@ colorgram.py==1.2.0
 redis==7.0.1
 SQLAlchemy==2.0.52
 alembic==1.16.5
-requests==2.32.5
+requests==2.33.0
 gunicorn==23.0.0
