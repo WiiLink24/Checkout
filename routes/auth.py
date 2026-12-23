@@ -8,13 +8,19 @@ from flask import (
     send_file,
     make_response,
     flash,
+    g,
+    has_request_context,
     session as flask_session,
 )
 import csv
 import io
 import zipfile
 from datetime import datetime, timedelta
-from utils.auth import get_user_profile, build_user_info
+from utils.auth import (
+    get_user_profile,
+    build_user_info,
+    sync_achievements_to_session,
+)
 from utils.helpers import parse_int, parse_page
 from utils.utils import (
     get_serial_prefixes,
@@ -352,7 +358,6 @@ def toggle_friend():
         follow(own_wii, friend_code)
         is_friend = True
 
-    cache.delete(f"friends:{own_wii}")
     return jsonify(
         {"ok": True, "is_friend": is_friend, "friend_count": count_following(own_wii)}
     )
@@ -360,17 +365,7 @@ def toggle_friend():
 
 def _resolve_friends(wii_number):
     codes = fetch_following(wii_number)
-    if not codes:
-        return []
-
-    cache_key = f"friends:{wii_number}"
-    cached = cache.get(cache_key)
-    if cached is not None:
-        return cached
-
-    friends = resolve_user_cards(codes)
-    cache.set(cache_key, friends, timeout=120)
-    return friends
+    return resolve_user_cards(codes)
 
 
 @auth_routes_bp.route("/followers", endpoint="followers_page")
@@ -415,8 +410,18 @@ def set_oidc(oidc_instance):
 
 
 def get_logged_in_user_info(force_refresh=False):
+    if (
+        has_request_context()
+        and not force_refresh
+        and hasattr(g, "logged_in_user_info")
+    ):
+        return g.logged_in_user_info
+
     if not (oidc and oidc.user_loggedin):
-        return None
+        user_info = None
+        if has_request_context():
+            g.logged_in_user_info = user_info
+        return user_info
 
     profile = get_user_profile()
     user_info = build_user_info(profile)
@@ -425,9 +430,13 @@ def get_logged_in_user_info(force_refresh=False):
         user_id = profile.get("sub") or profile.get("uuid")
         try:
             if user_id:
+                refresh_user = {
+                    **profile,
+                    "uuid": user_id,
+                    "username": user_info.get("username"),
+                }
                 payload, _ = refresh_achievements_for_user(
-                    {"uuid": user_id, "username": user_info.get("username")},
-                    force=force_refresh,
+                    refresh_user, force=force_refresh
                 )
             else:
                 own_user = find_user_by_wii_number(user_info["linked_wii_no"][0])
@@ -438,9 +447,12 @@ def get_logged_in_user_info(force_refresh=False):
         except Exception as e:
             print(f"[ACHIEVEMENTS] session refresh failed: {e}")
             payload = None
-        if payload:
-            user_info["achievements"] = payload
+        user_info["achievements"] = payload
+        if payload is not None:
+            sync_achievements_to_session(payload)
         user_info["friends"] = _resolve_friends(user_info["linked_wii_no"][0])
+    if has_request_context():
+        g.logged_in_user_info = user_info
     return user_info
 
 

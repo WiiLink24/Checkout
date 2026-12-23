@@ -43,6 +43,7 @@ _connection_registry = {}
 _registry_lock = threading.Lock()
 
 _QUERY_CACHE_TTL = 3 * 60 * 60
+_AUTHENTIK_USER_CACHE_TTL = 5 * 60
 cache = Cache()
 
 
@@ -151,30 +152,61 @@ def _run_query(query, params, db_url=None, use_cache=True):
     return copy.deepcopy(result)
 
 
+def _wii_user_cache_key(wii_number):
+    digest = hashlib.sha256(str(wii_number).encode("utf-8")).hexdigest()
+    return f"authentik_user_by_wii:{digest}"
+
+
+def _invalidate_user_lookup_cache(user, attributes):
+    """Invalidate cached lookups for a user when their attributes change, for example when updating achievements."""
+    for source in (user.get("attributes") or {}, attributes or {}):
+        _, wii_numbers = extract_linked_wiis(source)
+        for wii_number in wii_numbers:
+            cache.delete(_wii_user_cache_key(wii_number))
+
+
 def find_user_by_wii_number(wii_number, attempt=0):
     """
     Find an Authentik user by their Wii number (friend code).
     Returns the first matching user or None (there can only be one).
     """
+
+    # We skip requesting the data from Authentik if we have a cached result
+    cache_key = _wii_user_cache_key(wii_number) if attempt == 0 else None
+    if cache_key:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return copy.deepcopy(cached["user"])
+
     base_url = config.authentik_api_url.rstrip("/")
-    url = f'{base_url}/core/users/?page_size=30&attributes=%7B%22wiis__{attempt}__wii_number%22%3A+"{wii_number}"%7D'
     headers = {
         "Accept": "application/json",
         "Authorization": f"Bearer {config.authentik_service_account_token}",
     }
-    try:
-        response = requests.get(url, headers=headers, timeout=15)
-        response.raise_for_status()
-        data = response.json()
-        results = data.get("results", [])
-        if (
-            not results and attempt < 10
-        ):  # Honestly fuck you if you have more than 9 Wiis.
-            return find_user_by_wii_number(wii_number, attempt=attempt + 1)
-        return results[0] if results else None
-    except requests.RequestException as e:
-        print(f"Authentik API error: {e}")
-        return None
+    for index in range(attempt, 11):
+        url = f'{base_url}/core/users/?page_size=30&attributes=%7B%22wiis__{index}__wii_number%22%3A+"{wii_number}"%7D'
+        try:
+            response = requests.get(url, headers=headers, timeout=15)
+            response.raise_for_status()
+            results = response.json().get("results", [])
+        except requests.RequestException as e:
+            print(f"Authentik API error: {e}")
+            return None
+        if results:
+            user = results[0]
+            if cache_key:
+                cache.set(
+                    cache_key,
+                    {"user": copy.deepcopy(user)},
+                    timeout=_AUTHENTIK_USER_CACHE_TTL,
+                )
+            return user
+
+    if cache_key:
+        cache.set(
+            cache_key, {"user": None}, timeout=_AUTHENTIK_USER_CACHE_TTL
+        )
+    return None
 
 
 def _normalize_serial_prefix(serial):
@@ -245,7 +277,9 @@ def update_user_attributes(user, attributes):
         url, json={"attributes": attributes}, headers=headers, timeout=15
     )
     response.raise_for_status()
-    return response.json()
+    updated_user = response.json()
+    _invalidate_user_lookup_cache(user, attributes)
+    return updated_user
 
 
 def update_user_achievements(user, payload):
@@ -254,7 +288,11 @@ def update_user_achievements(user, payload):
         raise ValueError("User not found")
     attributes = (fresh_user.get("attributes") or {}).copy()
     attributes["achievements"] = payload
-    return update_user_attributes(fresh_user, attributes)
+    updated_user = update_user_attributes(fresh_user, attributes)
+    from utils.auth import sync_achievements_to_session
+
+    sync_achievements_to_session(payload)
+    return updated_user
 
 
 def search_authentik_users_by_name(search_query, logged_in_user=None):

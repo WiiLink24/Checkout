@@ -289,6 +289,19 @@ def refresh_achievements_for_user(user, force=False):
 
     Returns (payload, wrote): the payload to display, and whether a write happened.
     """
+    user_attributes = dict(user)
+    if isinstance(user.get("attributes"), dict):
+        user_attributes.update(user["attributes"])
+    current_payload = parse_achievements(user_attributes)
+    if (
+        current_payload
+        and not force
+        and is_fresh(current_payload)
+        and "points" in current_payload
+        and "themes" in current_payload
+    ):
+        return current_payload, False
+
     print(
         f"[ACHIEVEMENTS] Refreshing payload for user {user.get('username')} ({user.get('uuid')})"
     )
@@ -296,7 +309,7 @@ def refresh_achievements_for_user(user, force=False):
         fresh_user = get_authentik_user(user)
     except Exception as e:
         print(f"[ACHIEVEMENTS] Could not fetch {user.get('username')}: {e}")
-        return parse_achievements((user.get("attributes") or {})), False
+        return None, False
 
     attributes = (fresh_user or {}).get("attributes") or {}
     previous = parse_achievements(attributes)
@@ -314,7 +327,7 @@ def refresh_achievements_for_user(user, force=False):
         return previous, False
 
     try:
-        metrics = collect_metrics(serial_prefixes, wii_numbers, use_cache=not force)
+        metrics = collect_metrics(serial_prefixes, wii_numbers, use_cache=True)
         achieved = evaluate(metrics)
     except Exception as e:
         print(f"[ACHIEVEMENTS] Refresh failed for {user.get('username')}: {e}")
