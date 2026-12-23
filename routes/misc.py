@@ -9,7 +9,7 @@ from utils.utils import (
 )
 from utils.db import db
 from utils.auth import get_user_profile
-from utils.helpers import build_calendar_context, parse_int
+from utils.helpers import build_calendar_context
 from channels.nc import serial_has_time_played
 
 misc_routes_bp = Blueprint("misc_routes", __name__, url_prefix="")
@@ -47,12 +47,7 @@ def search_games_by_title(search_query, offset=0, limit=15):
     """
     search_param = f"%{search_query}%"
     return (
-        _run_query(
-            query,
-            [search_param, search_param, limit, offset],
-            config.db_url,
-            use_cache=False,
-        )
+        _run_query(query, [search_param, search_param, limit, offset], config.db_url)
         or []
     )
 
@@ -65,9 +60,7 @@ def count_games_by_title(search_query):
         WHERE LOWER(t.title_en) LIKE %s OR LOWER(t.game_id) LIKE %s
     """
     search_param = f"%{search_query}%"
-    result = _run_query(
-        query, [search_param, search_param], config.db_url, use_cache=False
-    )
+    result = _run_query(query, [search_param, search_param], config.db_url)
     return result[0].get("total", 0) if result else 0
 
 
@@ -90,10 +83,7 @@ def search_games_by_publisher(search_query, offset=0, limit=15):
         LIMIT %s OFFSET %s
     """
     search_param = f"%{search_query}%"
-    return (
-        _run_query(query, [search_param, limit, offset], config.db_url, use_cache=False)
-        or []
-    )
+    return _run_query(query, [search_param, limit, offset], config.db_url) or []
 
 
 def count_games_by_publisher(search_query):
@@ -104,7 +94,7 @@ def count_games_by_publisher(search_query):
         WHERE LOWER(t.publisher) LIKE %s
     """
     search_param = f"%{search_query}%"
-    result = _run_query(query, [search_param], config.db_url, use_cache=False)
+    result = _run_query(query, [search_param], config.db_url)
     return result[0].get("total", 0) if result else 0
 
 
@@ -127,10 +117,7 @@ def search_games_by_developer(search_query, offset=0, limit=15):
         LIMIT %s OFFSET %s
     """
     search_param = f"%{search_query}%"
-    return (
-        _run_query(query, [search_param, limit, offset], config.db_url, use_cache=False)
-        or []
-    )
+    return _run_query(query, [search_param, limit, offset], config.db_url) or []
 
 
 def count_games_by_developer(search_query):
@@ -141,7 +128,7 @@ def count_games_by_developer(search_query):
         WHERE LOWER(t.developer) LIKE %s
     """
     search_param = f"%{search_query}%"
-    result = _run_query(query, [search_param], config.db_url, use_cache=False)
+    result = _run_query(query, [search_param], config.db_url)
     return result[0].get("total", 0) if result else 0
 
 
@@ -150,9 +137,7 @@ def search():
     user_info = get_logged_in_user_info()
     search_query = request.args.get("search", "").strip().lower()
     search_type = request.args.get("type", "users").strip().lower()
-    page = parse_int(request.args.get("page", "1"), 1)
-    if page < 1:
-        page = 1
+    page = request.args.get("page", 1, type=int)
     limit = 15
     offset = (page - 1) * limit
 

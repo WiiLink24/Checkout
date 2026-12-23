@@ -317,29 +317,9 @@ def fetch_time_played(
         sort_expr = "spg.time_played DESC, spg.times_played DESC"
     query = f"""
         WITH filtered AS (
-            SELECT
-                tp.serial_number,
-                tp.game_id,
-                SUM(tp.times_played) AS times_played,
-                SUM(tp.time_played) AS time_played,
-                MAX(tp.date_played) AS date_played
+            SELECT tp.*
             FROM time_played tp
             WHERE {where_clause}
-            GROUP BY tp.serial_number, tp.game_id
-        ),
-        candidate_titles AS MATERIALIZED (
-            SELECT t.* FROM titles t
-            WHERE LEFT(t.game_id, 4) IN (
-                SELECT DISTINCT LEFT(game_id, 4) FROM filtered
-            )
-            OR (
-                t.game_type = 'Wii'
-                AND SUBSTRING(t.game_id, 2, 3) IN (
-                    SELECT DISTINCT SUBSTRING(game_id, 2, 3)
-                    FROM filtered
-                    WHERE LEFT(game_id, 1) = 'U'
-                )
-            )
         ),
         joined_details AS (
             SELECT
@@ -354,7 +334,7 @@ def fetch_time_played(
                 t.wifi_players, t.input_players
             FROM filtered f
             LEFT JOIN LATERAL (
-                SELECT * FROM candidate_titles t
+                SELECT * FROM titles t
                 WHERE t.game_id = f.game_id
                     OR SUBSTRING(t.game_id, 1, 4) = SUBSTRING(f.game_id, 1, 4)
                     OR LEFT(f.game_id, 1) = 'U'

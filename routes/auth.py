@@ -1,6 +1,5 @@
 from flask import (
     Blueprint,
-    g,
     redirect,
     url_for,
     render_template,
@@ -9,7 +8,6 @@ from flask import (
     send_file,
     make_response,
     flash,
-    has_request_context,
     session as flask_session,
 )
 import csv
@@ -22,7 +20,6 @@ from utils.utils import (
     get_serial_prefixes,
     build_serial_to_wii_mapping,
     find_user_by_wii_number,
-    store_session_achievements,
     cache,
     extract_linked_wiis,
 )
@@ -125,7 +122,6 @@ def _apply_coupon(coupon, payload, user):
         return applied
 
     update_user_achievements(user, payload)
-    store_session_achievements(payload)
     return applied
 
 
@@ -215,7 +211,6 @@ def themes():
         from utils.utils import update_user_achievements
 
         update_user_achievements(user, payload)
-        store_session_achievements(payload)
 
     if user_info is not None:
         user_info["achievements"] = payload
@@ -364,14 +359,17 @@ def toggle_friend():
 
 
 def _resolve_friends(wii_number):
+    codes = fetch_following(wii_number)
+    if not codes:
+        return []
+
     cache_key = f"friends:{wii_number}"
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
 
-    codes = fetch_following(wii_number)
-    friends = resolve_user_cards(codes) if codes else []
-    cache.set(cache_key, friends, timeout=300)
+    friends = resolve_user_cards(codes)
+    cache.set(cache_key, friends, timeout=120)
     return friends
 
 
@@ -416,45 +414,28 @@ def set_oidc(oidc_instance):
     oidc = oidc_instance
 
 
-def get_logged_in_user_info(force_refresh=False):
-    if not (oidc and oidc.user_loggedin):
-        return None
-
-    if has_request_context() and not force_refresh:
-        cached = getattr(g, "_logged_in_user_info", None)
-        if cached is not None:
-            return cached
-
-    profile = get_user_profile()
-    user_info = build_user_info(profile)
-    if user_info.get("linked_wii_no"):
-        payload = None
-        user_id = profile.get("sub") or profile.get("uuid")
-        session_payload = profile.get("achievements")
-        try:
-            if user_id:
-                user_data = {"uuid": user_id, "username": user_info.get("username")}
-                if session_payload:
-                    user_data["attributes"] = {"achievements": session_payload}
-                payload, _ = refresh_achievements_for_user(
-                    user_data, force=force_refresh
-                )
-            else:
-                own_user = find_user_by_wii_number(user_info["linked_wii_no"][0])
-                if own_user:
-                    payload, _ = refresh_achievements_for_user(
-                        own_user, force=force_refresh
-                    )
-        except Exception as e:
-            print(f"[ACHIEVEMENTS] session refresh failed: {e}")
+def get_logged_in_user_info():
+    if oidc and oidc.user_loggedin:
+        profile = get_user_profile()
+        user_info = build_user_info(profile)
+        if user_info.get("linked_wii_no"):
             payload = None
-        if payload:
-            user_info["achievements"] = payload
-            store_session_achievements(payload)
-        user_info["friends"] = _resolve_friends(user_info["linked_wii_no"][0])
-    if has_request_context():
-        g._logged_in_user_info = user_info
-    return user_info
+            user_id = profile.get("sub") or profile.get("uuid")
+            try:
+                if user_id:
+                    payload, _ = refresh_achievements_for_user({"uuid": user_id})
+                else:
+                    own_user = find_user_by_wii_number(user_info["linked_wii_no"][0])
+                    if own_user:
+                        payload, _ = refresh_achievements_for_user(own_user)
+            except Exception as e:
+                print(f"[ACHIEVEMENTS] session refresh failed: {e}")
+                payload = None
+            if payload:
+                user_info["achievements"] = payload
+            user_info["friends"] = _resolve_friends(user_info["linked_wii_no"][0])
+        return user_info
+    return None
 
 
 def can_export_data():
@@ -471,6 +452,20 @@ def can_export_data():
         return False, next_export_time
     except (ValueError, TypeError):
         return True, None
+
+
+def get_next_export_time():
+    """Get the next time user can export data"""
+    last_export = request.cookies.get("last_takeout_export")
+    if not last_export:
+        return None
+
+    try:
+        last_export_time = datetime.fromisoformat(last_export)
+        next_export_time = last_export_time + timedelta(days=30)
+        return next_export_time
+    except (ValueError, TypeError):
+        return None
 
 
 @auth_routes_bp.route("/recommendations", endpoint="recommendations")
@@ -490,7 +485,7 @@ def recommendations():
     if sort_by not in ("recommendation_percent", "last_recommended"):
         sort_by = "recommendation_percent"
 
-    page = parse_int(request.args.get("page", "1"), 1)
+    page = parse_int(request.args.get("page", "1"))
     if page < 1:
         page = 1
     per_page = 30
@@ -568,7 +563,7 @@ def time_played():
     if sort_by not in ("time_played", "times_played", "last_played"):
         sort_by = "time_played"
 
-    page = parse_int(request.args.get("page", "1"), 1)
+    page = parse_int(request.args.get("page", "1"))
     if page < 1:
         page = 1
     per_page = 30
@@ -613,7 +608,7 @@ def favorites():
     if not serial_has_time_played(serial_prefixes):
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
+    page = parse_int(request.args.get("page", "1"))
     if page < 1:
         page = 1
     per_page = 30
@@ -669,7 +664,7 @@ def polls():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
+    page = parse_int(request.args.get("page", "1"))
     if page < 1:
         page = 1
     per_page = 30
@@ -706,7 +701,7 @@ def suggestions():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
+    page = parse_int(request.args.get("page", "1"))
     if page < 1:
         page = 1
     per_page = 30
@@ -743,7 +738,7 @@ def contest_submissions():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
+    page = parse_int(request.args.get("page", "1"))
     if page < 1:
         page = 1
     per_page = 30
@@ -972,11 +967,17 @@ def index():
 
     if oidc and oidc.user_loggedin:
         profile = get_user_profile()
-        user_info = get_logged_in_user_info(force_refresh=True)
+        user_info = get_logged_in_user_info()
         serial_prefixes, wii_numbers = extract_linked_wiis(profile)
 
         if not serial_prefixes:
             return render_template("errors/not_linked.html", user_info=user_info), 400
+
+        # Refresh the logged-in user's points and achievements from live metrics.
+        if wii_numbers:
+            fresh_payload, _ = refresh_achievements_for_user(user_info, force=True)
+            if fresh_payload:
+                user_info["achievements"] = fresh_payload
 
         serial_to_wii = build_serial_to_wii_mapping(profile)
         latest_games = fetch_user_latest_games(

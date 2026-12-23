@@ -18,10 +18,9 @@
 
         <div
             class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all duration-200 flex items-center justify-center opacity-0 group-hover:opacity-100">
-            <button type="button"
-                data-order-id="{{ latest_digicard.order_id }}"
-                data-card-name="{{ latest_digicard.card_info.name }}"
-                class="download-card-btn text-white py-3 px-6 transition-colors flex flex-col items-center gap-2">
+            <button
+                onclick="downloadCard('{{ latest_digicard.order_id }}', '{{ latest_digicard.card_info.name }}', 'data:image/jpeg;base64,{{ latest_digicard.image_base64 }}')"
+                class="text-white py-3 px-6 transition-colors flex flex-col items-center gap-2">
                 <img src="/static/icon/download.svg" alt="Download Icon" class="w-10 h-10 inline invert">
                 Download
             </button>
@@ -38,12 +37,5 @@
         link.click();
         document.body.removeChild(link);
     }
-
-    document.querySelectorAll('.download-card-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const img = btn.closest('.group').querySelector('img');
-            downloadCard(btn.dataset.orderId, btn.dataset.cardName, img ? img.src : '');
-        });
-    });
 </script>
 {% endif %}

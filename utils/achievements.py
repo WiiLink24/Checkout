@@ -245,6 +245,11 @@ def parse_achievements(attributes) -> Optional[Dict]:
     return payload
 
 
+def _extract_user_identifiers(attributes):
+    """Extract serial prefixes and wii numbers from a user's attributes."""
+    return extract_linked_wiis(attributes)
+
+
 def is_fresh(payload) -> bool:
     """True if the payload was generated within the refresh window."""
     if not isinstance(payload, dict):
@@ -287,21 +292,11 @@ def refresh_achievements_for_user(user, force=False):
     print(
         f"[ACHIEVEMENTS] Refreshing payload for user {user.get('username')} ({user.get('uuid')})"
     )
-    previous = parse_achievements((user.get("attributes") or {}))
-    if (
-        previous
-        and not force
-        and is_fresh(previous)
-        and "points" in previous
-        and "themes" in previous
-    ):
-        return previous, False
-
     try:
         fresh_user = get_authentik_user(user)
     except Exception as e:
         print(f"[ACHIEVEMENTS] Could not fetch {user.get('username')}: {e}")
-        return previous, False
+        return parse_achievements((user.get("attributes") or {})), False
 
     attributes = (fresh_user or {}).get("attributes") or {}
     previous = parse_achievements(attributes)
@@ -314,12 +309,12 @@ def refresh_achievements_for_user(user, force=False):
     ):
         return previous, False
 
-    serial_prefixes, wii_numbers = extract_linked_wiis(attributes)
+    serial_prefixes, wii_numbers = _extract_user_identifiers(attributes)
     if not serial_prefixes and not wii_numbers:
         return previous, False
 
     try:
-        metrics = collect_metrics(serial_prefixes, wii_numbers, use_cache=True)
+        metrics = collect_metrics(serial_prefixes, wii_numbers, use_cache=not force)
         achieved = evaluate(metrics)
     except Exception as e:
         print(f"[ACHIEVEMENTS] Refresh failed for {user.get('username')}: {e}")

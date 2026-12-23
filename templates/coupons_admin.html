@@ -16,7 +16,6 @@
                 <h2 class="text-xl font-bold text-white">Create Coupon</h2>
             </div>
             <form method="post" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="create">
                 <div>
                     <label class="block text-xs uppercase tracking-widest text-[var(--user-soft)] mb-1">Coupon code</label>
@@ -110,8 +109,7 @@
                             </td>
                             <td class="px-5 py-3 text-right">
                                 <form method="post"
-                                    data-confirm="Delete coupon {{ coupon.coupon_code }}?">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    onsubmit="return confirm('Delete coupon {{ coupon.coupon_code }}?');">
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="coupon_uuid" value="{{ coupon.uuid }}">
                                     <button type="submit"
