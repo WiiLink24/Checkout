@@ -478,6 +478,7 @@ def contest_submissions_by_serial(wii_no):
         submissions_data = fetch_contest_submissions(
             [wii_no], limit=per_page, offset=offset
         )
+        artisan_ids = get_artisan_ids_from_wii_number(wii_no)
 
         for submission in submissions_data:
             if submission.get("mii_data"):
@@ -495,11 +496,7 @@ def contest_submissions_by_serial(wii_no):
             "page": page,
             "total_pages": total_pages,
             "total_count": total_count,
-            "artisan_id": (
-                get_artisan_ids_from_wii_number(wii_no)[0]
-                if get_artisan_ids_from_wii_number(wii_no)
-                else None
-            ),
+            "artisan_id": artisan_ids[0] if artisan_ids else None,
         }
         return render_template("contest_submissions.html", **context)
 

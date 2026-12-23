@@ -151,20 +151,6 @@ def _run_query(query, params, db_url=None, use_cache=True):
     return copy.deepcopy(result)
 
 
-def _execute(query, params, db_url=None):
-    if db_url is None:
-        db_url = config.db_url
-    conn = _get_connection(db_url)
-    cur = conn.cursor()
-    try:
-        cur.execute(query, params)
-        rowcount = cur.rowcount
-        conn.commit()
-    finally:
-        cur.close()
-    return rowcount
-
-
 def find_user_by_wii_number(wii_number, attempt=0):
     """
     Find an Authentik user by their Wii number (friend code).

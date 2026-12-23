@@ -460,20 +460,6 @@ def can_export_data():
         return True, None
 
 
-def get_next_export_time():
-    """Get the next time user can export data"""
-    last_export = request.cookies.get("last_takeout_export")
-    if not last_export:
-        return None
-
-    try:
-        last_export_time = datetime.fromisoformat(last_export)
-        next_export_time = last_export_time + timedelta(days=30)
-        return next_export_time
-    except (ValueError, TypeError):
-        return None
-
-
 @auth_routes_bp.route("/recommendations", endpoint="recommendations")
 def recommendations():
     if not oidc or not oidc.user_loggedin:
