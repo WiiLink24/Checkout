@@ -112,6 +112,7 @@
 
             <div class="p-5 sm:p-6 border-t border-[var(--user-transparent)] flex flex-wrap items-center gap-3">
                 <form method="post" onsubmit="return confirm('Redeem this coupon? You cannot undo this.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="coupon_redeem">
                     <input type="hidden" name="coupon_uuid" value="{{ coupon_preview.uuid }}">
                     <button type="submit"
@@ -129,6 +130,7 @@
                 <h2 class="text-xl font-bold text-white">Have a coupon code?</h2>
             </div>
             <form method="post" class="flex flex-col sm:flex-row gap-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="coupon_preview">
                 <input type="text" name="coupon_code" value="{{ request.form.get('coupon_code', '') }}"
                     placeholder="Enter coupon code"

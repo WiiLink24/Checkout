@@ -1,6 +1,8 @@
 from sqlalchemy import func
 from utils.db import Friend, db
+import hashlib
 from utils.utils import (
+    cache,
     find_user_by_wii_number,
     format_serial,
     generate_gravatar_url,
@@ -117,6 +119,14 @@ def count_followers(wii_number):
 
 def resolve_user_cards(codes):
     """Resolve wii numbers into profile cards."""
+    if not codes:
+        return []
+    codes_key = hashlib.md5("|".join(codes).encode()).hexdigest()
+    cache_key = f"user_cards:{codes_key}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     cards = []
     for code in codes:
         user = find_user_by_wii_number(code)
@@ -131,4 +141,5 @@ def resolve_user_cards(codes):
                 "profile_url": f"/{code}/",
             }
         )
+    cache.set(cache_key, cards, timeout=300)
     return cards

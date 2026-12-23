@@ -809,6 +809,13 @@
                 closeArtisanModal();
             }
         });
+
+        document.addEventListener('submit', function (event) {
+            const form = event.target;
+            if (form.matches('form[data-confirm]') && !confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
     </script>
 
     <style>

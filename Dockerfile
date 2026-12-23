@@ -6,8 +6,7 @@ WORKDIR /home/ubuntu
 # Copy requirements first as to not disturb cache for other changes.
 COPY requirements.txt .
 
-RUN pip3 install -r requirements.txt && \
-  pip3 install gunicorn
+RUN pip3 install -r requirements.txt
 
 # Fonts required for Pillow tag rendering
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && \

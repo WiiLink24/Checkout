@@ -8,9 +8,6 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from utils.utils import (
     extract_linked_wiis,
-)
-
-from utils.utils import (
     extract_serial_prefix,
     find_user_by_wii_number,
     generate_gravatar_url,

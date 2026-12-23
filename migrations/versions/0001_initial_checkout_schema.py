@@ -1,4 +1,4 @@
-"""Initial checkout schema: coupons, coupon_redemptions, friends, theme_purchases
+"""Initial checkout schema: coupons, coupon_redemptions, friends
 
 Revision ID: 0001
 Revises:
@@ -44,8 +44,8 @@ def upgrade():
                 ON coupon_redemptions (coupon_uuid);
 
             CREATE TABLE IF NOT EXISTS friends (
-                follower_wii_number VARCHAR(20) NOT NULL,
-                followed_wii_number VARCHAR(20) NOT NULL,
+                follower_wii_number VARCHAR(16) NOT NULL,
+                followed_wii_number VARCHAR(16) NOT NULL,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 PRIMARY KEY (follower_wii_number, followed_wii_number)
             );
