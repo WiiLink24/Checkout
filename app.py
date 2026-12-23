@@ -1,5 +1,6 @@
 import os
 import atexit
+import fcntl
 import re
 from datetime import timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -110,25 +111,35 @@ app.register_blueprint(digicard_bp)
 app.register_blueprint(misc_routes_bp)
 app.register_blueprint(coupons_admin_bp)
 
-# Background scheduler for cache generation
-scheduler = BackgroundScheduler()
-scheduler.add_job(generate_top_page_cache, "cron", hour=0, minute=0)
-scheduler.start()
-
 # Close all database connections when the server shuts down
 atexit.register(close_db_connections)
 
-# If any cache file is missing on startup, generate the cache immediately
-cache_dir = os.path.join(os.path.dirname(__file__), "cache")
-required_cache_files = [
-    "top_most_played.html",
-    "top_best_games.html",
-    "top_favorites.html",
-]
-cache_files = set(os.listdir(cache_dir)) if os.path.exists(cache_dir) else set()
-if not all(f in cache_files for f in required_cache_files):
-    print("Cache directory incomplete. Generating cache...")
-    generate_top_page_cache()
+# Only one worker acts as the scheduler so we use a lock to prevent duplication.
+cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
+os.makedirs(cache_dir, exist_ok=True)
+try:
+    _scheduler_lock = open(os.path.join(cache_dir, ".scheduler.lock"), "w")
+    fcntl.flock(_scheduler_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    _scheduler_lock.close()
+    _scheduler_lock = None
+
+if _scheduler_lock:
+    scheduler = BackgroundScheduler()
+    # Generate top pages at midnight every day
+    scheduler.add_job(generate_top_page_cache, "cron", hour=0, minute=0)
+    scheduler.start()
+
+    required_cache_files = [
+        "top_most_played.html",
+        "top_best_games.html",
+        "top_favorites.html",
+    ]
+    cache_files = set(os.listdir(cache_dir)) if os.path.exists(cache_dir) else set()
+    if not all(f in cache_files for f in required_cache_files):
+        # Only needed the first time the server is started from scratch
+        print("Cache directory incomplete. Generating cache...")
+        generate_top_page_cache()
 
 
 # Global error handlers

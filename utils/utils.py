@@ -6,7 +6,6 @@ import hashlib
 import threading
 import copy
 import time
-import config
 from flask_caching import Cache
 
 
@@ -51,7 +50,8 @@ def _get_connection(db_url):
     """Return a cached persistent connection for the given db_url, opening one on first use."""
     conn = getattr(_connections, db_url, None)
     if conn is None or conn.closed:
-        conn = psycopg2.connect(db_url)
+        # Short OLTP queries are slower with PostgreSQL JIT compilation enabled.
+        conn = psycopg2.connect(db_url, options="-c jit=off")
         setattr(_connections, db_url, conn)
         with _registry_lock:
             _connection_registry.setdefault(db_url, set()).add(conn)

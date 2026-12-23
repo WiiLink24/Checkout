@@ -414,28 +414,34 @@ def set_oidc(oidc_instance):
     oidc = oidc_instance
 
 
-def get_logged_in_user_info():
-    if oidc and oidc.user_loggedin:
-        profile = get_user_profile()
-        user_info = build_user_info(profile)
-        if user_info.get("linked_wii_no"):
+def get_logged_in_user_info(force_refresh=False):
+    if not (oidc and oidc.user_loggedin):
+        return None
+
+    profile = get_user_profile()
+    user_info = build_user_info(profile)
+    if user_info.get("linked_wii_no"):
+        payload = None
+        user_id = profile.get("sub") or profile.get("uuid")
+        try:
+            if user_id:
+                payload, _ = refresh_achievements_for_user(
+                    {"uuid": user_id, "username": user_info.get("username")},
+                    force=force_refresh,
+                )
+            else:
+                own_user = find_user_by_wii_number(user_info["linked_wii_no"][0])
+                if own_user:
+                    payload, _ = refresh_achievements_for_user(
+                        own_user, force=force_refresh
+                    )
+        except Exception as e:
+            print(f"[ACHIEVEMENTS] session refresh failed: {e}")
             payload = None
-            user_id = profile.get("sub") or profile.get("uuid")
-            try:
-                if user_id:
-                    payload, _ = refresh_achievements_for_user({"uuid": user_id})
-                else:
-                    own_user = find_user_by_wii_number(user_info["linked_wii_no"][0])
-                    if own_user:
-                        payload, _ = refresh_achievements_for_user(own_user)
-            except Exception as e:
-                print(f"[ACHIEVEMENTS] session refresh failed: {e}")
-                payload = None
-            if payload:
-                user_info["achievements"] = payload
-            user_info["friends"] = _resolve_friends(user_info["linked_wii_no"][0])
-        return user_info
-    return None
+        if payload:
+            user_info["achievements"] = payload
+        user_info["friends"] = _resolve_friends(user_info["linked_wii_no"][0])
+    return user_info
 
 
 def can_export_data():
@@ -967,17 +973,11 @@ def index():
 
     if oidc and oidc.user_loggedin:
         profile = get_user_profile()
-        user_info = get_logged_in_user_info()
+        user_info = get_logged_in_user_info(force_refresh=True)
         serial_prefixes, wii_numbers = extract_linked_wiis(profile)
 
         if not serial_prefixes:
             return render_template("errors/not_linked.html", user_info=user_info), 400
-
-        # Refresh the logged-in user's points and achievements from live metrics.
-        if wii_numbers:
-            fresh_payload, _ = refresh_achievements_for_user(user_info, force=True)
-            if fresh_payload:
-                user_info["achievements"] = fresh_payload
 
         serial_to_wii = build_serial_to_wii_mapping(profile)
         latest_games = fetch_user_latest_games(

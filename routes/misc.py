@@ -47,7 +47,12 @@ def search_games_by_title(search_query, offset=0, limit=15):
     """
     search_param = f"%{search_query}%"
     return (
-        _run_query(query, [search_param, search_param, limit, offset], config.db_url)
+        _run_query(
+            query,
+            [search_param, search_param, limit, offset],
+            config.db_url,
+            use_cache=False,
+        )
         or []
     )
 
@@ -60,7 +65,9 @@ def count_games_by_title(search_query):
         WHERE LOWER(t.title_en) LIKE %s OR LOWER(t.game_id) LIKE %s
     """
     search_param = f"%{search_query}%"
-    result = _run_query(query, [search_param, search_param], config.db_url)
+    result = _run_query(
+        query, [search_param, search_param], config.db_url, use_cache=False
+    )
     return result[0].get("total", 0) if result else 0
 
 
@@ -83,7 +90,10 @@ def search_games_by_publisher(search_query, offset=0, limit=15):
         LIMIT %s OFFSET %s
     """
     search_param = f"%{search_query}%"
-    return _run_query(query, [search_param, limit, offset], config.db_url) or []
+    return (
+        _run_query(query, [search_param, limit, offset], config.db_url, use_cache=False)
+        or []
+    )
 
 
 def count_games_by_publisher(search_query):
@@ -94,7 +104,7 @@ def count_games_by_publisher(search_query):
         WHERE LOWER(t.publisher) LIKE %s
     """
     search_param = f"%{search_query}%"
-    result = _run_query(query, [search_param], config.db_url)
+    result = _run_query(query, [search_param], config.db_url, use_cache=False)
     return result[0].get("total", 0) if result else 0
 
 
@@ -117,7 +127,10 @@ def search_games_by_developer(search_query, offset=0, limit=15):
         LIMIT %s OFFSET %s
     """
     search_param = f"%{search_query}%"
-    return _run_query(query, [search_param, limit, offset], config.db_url) or []
+    return (
+        _run_query(query, [search_param, limit, offset], config.db_url, use_cache=False)
+        or []
+    )
 
 
 def count_games_by_developer(search_query):
@@ -128,7 +141,7 @@ def count_games_by_developer(search_query):
         WHERE LOWER(t.developer) LIKE %s
     """
     search_param = f"%{search_query}%"
-    result = _run_query(query, [search_param], config.db_url)
+    result = _run_query(query, [search_param], config.db_url, use_cache=False)
     return result[0].get("total", 0) if result else 0
 
 
