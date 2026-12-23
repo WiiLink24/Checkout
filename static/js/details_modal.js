@@ -1,5 +1,15 @@
 (function () {
     const modal = document.getElementById("detailsModal");
+    const panelEl = document.getElementById("detailsPanel");
+    const overlayEl = document.getElementById("modalOverlay");
+    const headerContentEl = document.getElementById("modalHeaderContent");
+    const chipRowEl = document.getElementById("modalChipRow");
+    const leftColumnEl = document.getElementById("modalLeftColumn");
+    const rightColumnEl = document.getElementById("modalRightColumn");
+    const synopsisSectionEl = document.getElementById("modalSynopsisSection");
+    const inputControlsWrapEl = document.getElementById("modalInputControlsWrap");
+    const inputControlsText = document.getElementById("inputControlsText");
+    let closeTimer = null;
     const synopsisEl = document.getElementById("modalSynopsis");
     const coverEl = document.getElementById("modalCover");
     const coverBackdropEl = document.getElementById("modalCoverBackdrop");
@@ -7,13 +17,47 @@
     const gameIdDetailEl = document.getElementById("modalGameIdDetail");
     const releaseWrapEl = document.getElementById("modalReleaseWrap");
     const releaseEl = document.getElementById("modalRelease");
+    const ratingWrapEl = document.getElementById("modalRatingWrap");
     const ratingImgEl = document.getElementById("modalRatingImg");
     const genreTagEl = document.getElementById("modalGenreTag");
     const publisherTagEl = document.getElementById("modalPublisherTag");
+    const publisherTextEl = document.getElementById("modalPublisherText");
     const developerTagEl = document.getElementById("modalDeveloperTag");
+    const developerTextEl = document.getElementById("modalDeveloperText");
 
     if (!modal) {
         return;
+    }
+
+    coverEl.addEventListener("error", () => {
+        if (coverEl.style.display === "none") {
+            headerContentEl.classList.remove("sm:ml-[200px]");
+        }
+    });
+
+    let scrollLocked = false;
+    let lockedScrollY = 0;
+
+    function lockPageScroll() {
+        if (scrollLocked) return;
+        scrollLocked = true;
+        lockedScrollY = window.scrollY;
+        document.documentElement.classList.add("overflow-hidden");
+        document.body.classList.add("overflow-hidden");
+        document.body.style.position = "fixed";
+        document.body.style.top = `-${lockedScrollY}px`;
+        document.body.style.width = "100%";
+    }
+
+    function unlockPageScroll() {
+        if (!scrollLocked) return;
+        scrollLocked = false;
+        document.documentElement.classList.remove("overflow-hidden");
+        document.body.classList.remove("overflow-hidden");
+        document.body.style.position = "";
+        document.body.style.top = "";
+        document.body.style.width = "";
+        window.scrollTo(0, lockedScrollY);
     }
 
     let currentGameId = "";
@@ -190,7 +234,9 @@
     }
 
     function openModal(data) {
-        synopsisEl.textContent = data.synopsis || "No synopsis available.";
+        const synopsisText = (data.synopsis || "").trim();
+        const hasSynopsis = Boolean(synopsisText);
+        synopsisEl.textContent = synopsisText;
         currentGameId = data.gameId || "";
         currentSource = data.source || "recommendations";
         currentFavoriteCount =
@@ -203,8 +249,10 @@
         coverEl.dataset.tried = "";
         coverEl.dataset.fallback = data.coverFallback || "";
         coverEl.src = data.coverUrl || "";
-        coverEl.style.display = data.coverUrl ? "block" : "none";
-        coverBackdropEl.style.backgroundImage = data.coverUrl ? `url('${data.coverUrl}')` : "";
+        const hasCover = Boolean(data.coverUrl);
+        coverEl.style.display = hasCover ? "block" : "none";
+        coverBackdropEl.style.backgroundImage = hasCover ? `url('${data.coverUrl}')` : "";
+        headerContentEl.classList.toggle("sm:ml-[200px]", hasCover);
         titleDetailEl.textContent = data.title || "";
         gameIdDetailEl.textContent = data.gameId || "-";
         if (data.releaseYear) {
@@ -218,37 +266,43 @@
         if (hasFullRating) {
             const ratingText = `${data.ratingType}-${data.ratingValue}`;
             ratingImgEl.src = `/static/ratings/${ratingText}.jpg`;
-            ratingImgEl.classList.remove("hidden");
+            ratingWrapEl.classList.remove("hidden");
+            ratingWrapEl.classList.add("flex");
         } else {
             ratingImgEl.src = "";
-            ratingImgEl.classList.add("hidden");
+            ratingWrapEl.classList.add("hidden");
+            ratingWrapEl.classList.remove("flex");
         }
 
         const genreText = formatGenres(data.genre);
-        if (genreText !== "-") {
+        const hasGenre = genreText !== "-";
+        if (hasGenre) {
             genreTagEl.textContent = genreText;
-            genreTagEl.classList.remove("hidden");
+            genreTagEl.style.display = "inline-block";
         } else {
-            genreTagEl.classList.add("hidden");
+            genreTagEl.style.display = "none";
         }
 
-        if (data.publisher) {
-            publisherTagEl.textContent = data.publisher;
-            publisherTagEl.classList.remove("hidden");
+        const hasPublisher = Boolean(data.publisher);
+        if (hasPublisher) {
+            publisherTextEl.textContent = data.publisher;
+            publisherTagEl.href = `/search?search=${encodeURIComponent(data.publisher)}&type=publisher`;
+            publisherTagEl.style.display = "inline-flex";
         } else {
-            publisherTagEl.classList.add("hidden");
+            publisherTagEl.style.display = "none";
         }
 
-        if (data.developer) {
-            developerTagEl.textContent = data.developer;
-            developerTagEl.classList.remove("hidden");
+        const hasDeveloper = Boolean(data.developer);
+        if (hasDeveloper) {
+            developerTextEl.textContent = data.developer;
+            developerTagEl.href = `/search?search=${encodeURIComponent(data.developer)}&type=developer`;
+            developerTagEl.style.display = "inline-flex";
         } else {
-            developerTagEl.classList.add("hidden");
+            developerTagEl.style.display = "none";
         }
+        chipRowEl.style.display = (hasGenre || hasPublisher || hasDeveloper) ? "flex" : "none";
 
         // Handle input controls in header
-        const inputControlsWrap = document.getElementById("modalInputControlsWrap");
-        const inputControlsText = document.getElementById("inputControlsText");
         if (data.inputControls) {
             try {
                 const controls = typeof data.inputControls === "string" ? JSON.parse(data.inputControls) : data.inputControls;
@@ -264,49 +318,99 @@
                         img.src = `/static/img/controller/${type}.svg`;
                         img.alt = `${c.type} (${required})`;
                         img.title = `${c.type} (${required})`;
-                        img.className = "h-6 object-contain brightness-[10000000%]";
+                        img.className = "h-12 w-auto object-contain brightness-[10000000%]";
 
                         inputControlsText.appendChild(img);
                     });
 
-                    inputControlsWrap.classList.remove("hidden");
+                    inputControlsWrapEl.classList.remove("hidden");
                 } else {
-                    inputControlsWrap.classList.add("hidden");
+                    inputControlsWrapEl.classList.add("hidden");
                 }
             } catch (e) {
                 console.error("Error parsing input controls:", e);
-                inputControlsWrap.classList.add("hidden");
+                inputControlsWrapEl.classList.add("hidden");
             }
         } else {
-            inputControlsWrap.classList.add("hidden");
+            inputControlsWrapEl.classList.add("hidden");
+        }
+
+        if (hasSynopsis) {
+            rightColumnEl.insertBefore(inputControlsWrapEl, synopsisSectionEl);
+            rightColumnEl.classList.remove("hidden");
+            synopsisSectionEl.classList.remove("hidden");
+        } else {
+            leftColumnEl.appendChild(inputControlsWrapEl);
+            rightColumnEl.classList.add("hidden");
+            synopsisSectionEl.classList.add("hidden");
         }
 
         // Handle WiFi and input players support in header
-        const playersWrapEl = document.getElementById("modalPlayersWrap");
+        const inputPlayersWrapEl = document.getElementById("modalInputPlayersWrap");
+        const wifiPlayersWrapEl = document.getElementById("modalWifiPlayersWrap");
         const inputPlayersEl = document.getElementById("modalInputPlayers");
         const wifiEl = document.getElementById("modalWifi");
 
-        const hasInputPlayers = data.inputPlayers && parseInt(data.inputPlayers) > 0;
-        const hasWifiPlayers = data.wifiPlayers && parseInt(data.wifiPlayers) > 0;
+        const inputPlayersCount = parseInt(data.inputPlayers);
+        const wifiPlayersCount = parseInt(data.wifiPlayers);
 
-        if (hasInputPlayers || hasWifiPlayers) {
-            if (hasInputPlayers) {
-                inputPlayersEl.textContent = parseInt(data.inputPlayers);
-            }
-            if (hasWifiPlayers) {
-                wifiEl.textContent = parseInt(data.wifiPlayers);
-            }
-            playersWrapEl.classList.remove("hidden");
+        if (inputPlayersCount > 0) {
+            inputPlayersEl.textContent = `${inputPlayersCount} ${inputPlayersCount === 1 ? "Player" : "Players"}`;
+            inputPlayersWrapEl.classList.remove("hidden");
+            inputPlayersWrapEl.classList.add("flex");
         } else {
-            playersWrapEl.classList.add("hidden");
+            inputPlayersWrapEl.classList.add("hidden");
+            inputPlayersWrapEl.classList.remove("flex");
+        }
+        if (wifiPlayersCount > 0) {
+            wifiEl.textContent = `${wifiPlayersCount} ${wifiPlayersCount === 1 ? "WFC Player" : "WFC Players"}`;
+            wifiPlayersWrapEl.classList.remove("hidden");
+            wifiPlayersWrapEl.classList.add("flex");
+        } else {
+            wifiPlayersWrapEl.classList.add("hidden");
+            wifiPlayersWrapEl.classList.remove("flex");
         }
 
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        if (panelEl) {
+            panelEl.classList.remove("animate-slideDown");
+            panelEl.classList.add("animate-slideUp");
+        }
+        if (overlayEl) {
+            overlayEl.classList.remove("animate-opaqueOut");
+            overlayEl.classList.add("animate-opaque");
+        }
         modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        lockPageScroll();
         loadAverages();
     }
 
     function closeModal() {
-        modal.classList.add("hidden");
+        if (closeTimer || modal.classList.contains("hidden")) return;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!reduceMotion) {
+            if (panelEl) {
+                panelEl.classList.remove("animate-slideUp");
+                panelEl.classList.add("animate-slideDown");
+            }
+            if (overlayEl) {
+                overlayEl.classList.remove("animate-opaque");
+                overlayEl.classList.add("animate-opaqueOut");
+            }
+        }
+        const duration = reduceMotion ? 0 : 250;
+        closeTimer = setTimeout(() => {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            unlockPageScroll();
+            if (panelEl) panelEl.classList.remove("animate-slideDown");
+            if (overlayEl) overlayEl.classList.remove("animate-opaqueOut");
+            closeTimer = null;
+        }, duration);
     }
 
     document.querySelectorAll("[data-modal-open]").forEach((button) => {
@@ -327,6 +431,7 @@
                 coverFallback: button.dataset.coverFallback,
                 favoriteCount: button.dataset.favoriteCount,
                 inputControls: button.dataset.inputControls,
+                inputPlayers: button.dataset.inputPlayers,
                 wifiPlayers: button.dataset.wifiPlayers,
                 source: button.dataset.source || "recommendations"
             });
@@ -335,6 +440,12 @@
 
     document.querySelectorAll("[data-modal-close]").forEach((el) => {
         el.addEventListener("click", closeModal);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+            closeModal();
+        }
     });
 
     document.getElementById("avgGender").addEventListener("change", loadAverages);

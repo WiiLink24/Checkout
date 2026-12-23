@@ -1,161 +1,219 @@
-<div id="detailsModal" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm animate-opaque" data-modal-close></div>
+<div id="detailsModal" class="fixed inset-0 z-50 hidden items-end justify-center">
+    <div id="modalOverlay" class="absolute inset-0 bg-black/70 backdrop-blur-sm animate-opaque touch-none" data-modal-close></div>
     <div
-        class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-[var(--user-dark)] border-l border-[var(--user-transparent)] shadow-2xl overflow-y-auto animate-slideIn">
-        <div class="flex flex-col gap-8">
-            <div class="relative overflow-hidden">
+        id="detailsPanel"
+        class="relative w-full max-w-5xl max-h-[92vh] sm:max-h-[90vh] bg-[var(--user-dark)] border border-b-0 border-[var(--user-transparent)] rounded-t-2xl shadow-2xl overflow-y-auto overscroll-contain lg:overflow-visible flex flex-col animate-slideUp">
+        <button type="button" data-modal-close aria-label="Close details"
+            class="sticky lg:absolute top-3 lg:top-3 right-3 z-20 self-end lg:self-auto mr-3 lg:mr-0 -mb-14 lg:mb-0 h-11 w-11 flex-shrink-0 rounded-xl theme-btn border border-[var(--user-transparent)] flex items-center justify-center text-[var(--user-soft)] hover:text-white transition">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" class="w-5 h-5" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+        </button>
+        <div class="flex-shrink-0">
+            <div class="relative">
                 <div id="modalCoverBackdrop"
                     class="absolute inset-x-0 top-0 h-32 bg-center bg-cover blur-lg opacity-10"></div>
-                <div class="relative p-6 flex items-center gap-8">
+                <div class="relative p-4 pr-14 sm:p-6 sm:pr-16 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                     <img id="modalCover" src="" alt="Cover" data-fallback=""
                         onerror="if (!this.dataset.tried && this.dataset.fallback) { this.dataset.tried = '1'; this.src = this.dataset.fallback; } else { this.style.display = 'none'; }"
-                        class="h-32 object-cover rounded-lg flex-shrink-0">
-                    <div class="flex flex-col gap-3 flex-1">
-                        <div class="flex flex-row items-center justify-between gap-3">
-                            <div>
-                                <h4 class="text-xl font-bold text-white" id="modalTitleDetail"></h4>
-                                <p class="text-sm text-[var(--user-soft)] mt-1">
-                                    <span id="modalGameIdDetail">-</span>
-                                    <span id="modalReleaseWrap" class="hidden"> • <span
-                                            id="modalRelease">-</span></span>
-                                    <span id="modalPlayersWrap" class="hidden"> • <span id="modalInputPlayers">-</span>
-                                        input | <span id="modalWifi">-</span> WiFi</span>
-                                </p>
-                            </div>
-                            <div id="modalInputControlsWrap" class="hidden flex flex-col items-end justify-end">
-                                <p class="text-xs uppercase text-[var(--user-soft)] mb-2">Controls</p>
-                                <div class="flex flex-wrap gap-2 items-center justify-end" id="inputControlsText"></div>
-                            </div>
+                        class="relative sm:absolute w-[120px] sm:w-[150px] sm:-translate-y-10 object-cover rounded-lg flex-shrink-0">
+                    <div id="modalHeaderContent" class="sm:ml-[200px] flex-1 flex flex-col gap-2 min-w-0">
+                        <h4 class="text-2xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight break-words"
+                            id="modalTitleDetail"></h4>
+                        <div class="flex flex-row items-center flex-wrap gap-3 text-base text-[var(--user-soft)]">
+                            <span id="modalGameIdDetail">-</span>
+                            <span id="modalReleaseWrap" class="hidden">• <span id="modalRelease">-</span></span>
+                            <span id="modalRatingWrap" class="hidden items-center gap-1">•
+                                <img id="modalRatingImg" src="" alt="Rating" class="h-8 object-contain">
+                            </span>
+                            <span id="modalInputPlayersWrap" class="hidden items-center gap-1">•
+                                <img src="/static/icon/users.svg" alt="Players" class="h-5 w-5 inline invert">
+                                <span id="modalInputPlayers">-</span>
+                            </span>
+                            <span id="modalWifiPlayersWrap" class="hidden items-center gap-1">•
+                                <img src="/static/icon/globe.svg" alt="Online Players" class="h-5 w-5 inline invert">
+                                <span id="modalWifi">-</span>
+                            </span>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--user-soft)]">
-                            <img id="modalRatingImg" src="" alt="Rating" class="h-8 object-contain hidden">
-                            <span id="modalGenreTag" class="px-3 py-1 rounded-full theme-chip hidden"></span>
-                            <span id="modalPublisherTag" class="px-3 py-1 rounded-full theme-chip hidden"></span>
-                            <span id="modalDeveloperTag" class="px-3 py-1 rounded-full theme-chip hidden"></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div id="recommendationStatsSection" class="px-6">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <p class="text-xs uppercase tracking-widest text-[var(--user-soft)]">Community averages</p>
-                        <p class="text-sm text-[var(--user-soft)]" id="modalAvgSummary">Loading...</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2 text-xs">
-                        <select id="avgGender"
-                            class="theme-btn border text-[var(--user-soft)] rounded-lg px-3 py-2">
-                            <option value="">All genders</option>
-                            <option value="1">Boys</option>
-                            <option value="2">Girls</option>
-                        </select>
-                        <input id="avgAgeMin" type="number" min="0" placeholder="Min age"
-                            class="w-24 theme-btn border text-[var(--user-soft)] rounded-lg px-3 py-2" />
-                        <input id="avgAgeMax" type="number" min="0" placeholder="Max age"
-                            class="w-24 theme-btn border text-[var(--user-soft)] rounded-lg px-3 py-2" />
-                    </div>
-                </div>
-                <div class="mt-4 flex flex-col gap-3 text-sm">
-                    <div class="rounded-lg">
-                        <p class="text-xs uppercase text-[var(--user-soft)]">Avg Score</p>
-                        <div class="mt-2 h-8 w-full rounded-full theme-card-inner overflow-hidden">
-                            <div id="avgScoreBar" class="h-full rounded-full flex items-center justify-end"
-                                style="width: 0%">
-                                <span id="avgScoreText" class="pr-2 text-xs uppercase tracking-wider">-</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="rounded-lg">
-                        <p class="mr-3 text-xs uppercase text-[var(--user-soft)] flex flex-row items-center">Enjoyed by <img
-                                id="avgAppealIcon" src="/static/icon/earth.svg" alt=""
-                                class="ml-2 mr-1 w-3.5 h-3.5 invert">
-                            <span class="text-white" id="avgAppealLabel">-</span>
-                        </p>
-                        <div class="mt-2 h-5 w-full rounded-full theme-card-inner overflow-hidden">
-                            <div id="avgAppealBar"
-                                class="h-full rounded-full bg-indigo-400 flex items-center justify-end"
-                                style="width: 0%">
-                                <span id="avgAppealText"
-                                    class="pr-2 text-xs uppercase tracking-wider text-gray-900">-</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="rounded-lg">
-                        <p class="mr-3 text-xs uppercase text-[var(--user-soft)] flex flex-row items-center">Gameplay is <img
-                                id="avgMoodIcon" src="/static/icon/house.svg" alt=""
-                                class="ml-2 mr-1 w-3.5 h-3.5 invert">
-                            <span class="text-white" id="avgMoodLabel">-</span>
-                        </p>
-                        <div class="mt-2 h-5 w-full rounded-full theme-card-inner overflow-hidden">
-                            <div id="avgMoodBar" class="h-full rounded-full bg-indigo-400 flex items-center justify-end"
-                                style="width: 0%">
-                                <span id="avgMoodText"
-                                    class="pr-2 text-xs uppercase tracking-wider text-gray-900">-</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="rounded-lg">
-                        <p class="mr-3 text-xs uppercase text-[var(--user-soft)] flex flex-row items-center">Best played <img
-                                id="avgFriendIcon" src="/static/icon/user.svg" alt=""
-                                class="ml-2 mr-1 w-3.5 h-3.5 invert">
-                            <span class="text-white" id="avgFriendLabel">-</span>
-                        </p>
-                        <div class="mt-2 h-5 w-full rounded-full theme-card-inner overflow-hidden">
-                            <div id="avgFriendBar"
-                                class="h-full rounded-full bg-indigo-400 flex items-center justify-end"
-                                style="width: 0%">
-                                <span id="avgFriendText"
-                                    class="pr-2 text-xs uppercase tracking-wider text-gray-900">-</span>
-                            </div>
+                        <div id="modalChipRow" class="flex flex-wrap items-center gap-2 text-xs text-[var(--user-soft)] mt-1">
+                            <span id="modalGenreTag" class="px-3 py-1 !bg-[var(--user-soft)] !text-[var(--user-dark)] rounded-full theme-chip" style="display: none"></span>
+                            <a id="modalPublisherTag" href="/search?type=publisher"
+                                class="inline-flex items-center gap-1 px-3 py-1 !bg-[var(--user-soft)] !text-[var(--user-dark)] rounded-full theme-chip hover:opacity-80 transition" style="display: none">
+                                <span id="modalPublisherText"></span>
+                                <img src="/static/icon/external-link.svg" alt="" class="h-3.5 w-3.5 opacity-80">
+                            </a>
+                            <a id="modalDeveloperTag" href="/search?type=developer"
+                                class="inline-flex items-center gap-1 px-3 py-1 !bg-[var(--user-soft)] !text-[var(--user-dark)] rounded-full theme-chip hover:opacity-80 transition" style="display: none">
+                                <span id="modalDeveloperText"></span>
+                                <img src="/static/icon/external-link.svg" alt="" class="h-3.5 w-3.5 opacity-80">
+                            </a>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div id="timePlayedStatsSection" class="px-6">
-                <p class="text-xs uppercase tracking-widest text-[var(--user-soft)] mb-4">Community Playtime</p>
-                <div class="grid grid-cols-3 gap-3 text-sm">
-                    <div class="rounded-lg theme-card-inner p-3">
-                        <p class="text-xs uppercase text-[var(--user-soft)]">Total Players</p>
-                        <p class="text-lg font-semibold text-white" id="totalPlayersText">-</p>
-                    </div>
-                    <div class="rounded-lg theme-card-inner p-3">
-                        <p class="text-xs uppercase text-[var(--user-soft)]">Total Time</p>
-                        <p class="text-lg font-semibold text-white" id="totalTimeText">-</p>
-                    </div>
-                    <div class="rounded-lg theme-card-inner p-3">
-                        <p class="text-xs uppercase text-[var(--user-soft)]">Avg per Player</p>
-                        <p class="text-lg font-semibold text-white" id="avgTimePerPlayerText">-</p>
-                    </div>
-                </div>
-            </div>
-            <div id="favoritesStatsSection" class="px-6">
-                <p class="text-xs uppercase tracking-widest text-[var(--user-soft)] mb-4">Community Favorites</p>
-                <div class="grid gap-3 text-sm">
-                    <div class="rounded-lg theme-card-inner p-3">
-                        <p class="text-xs uppercase text-[var(--user-soft)]">Favorites</p>
-                        <p class="text-lg font-semibold text-white" id="favoriteCountText">-</p>
-                    </div>
-                </div>
-            </div>
-            <div class="px-6 pb-6">
-                <p class="text-xs uppercase tracking-widest text-[var(--user-soft)] mb-2">Synopsis</p>
-                <p class="text-sm text-[var(--user-soft)]" id="modalSynopsis"></p>
             </div>
         </div>
-        <button data-modal-close
-            class="w-[calc(100%-37px)] m-4 py-4 text-sm uppercase tracking-wider font-semibold theme-btn rounded-xl text-white transition">
-            Close</button>
+
+            <div class="lg:flex-1 lg:min-h-0 lg:overflow-hidden lg:flex lg:flex-col px-4 sm:px-6 pb-4 sm:pb-6">
+                <div class="grid grid-cols-1 gap-4 sm:gap-6 items-start lg:flex lg:flex-row lg:gap-6 lg:flex-1 lg:min-h-0 lg:items-stretch">
+                    <div id="modalLeftColumn" class="flex flex-col min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-2">
+                        <div id="recommendationStatsSection">
+                            <div class="flex flex-col gap-3">
+                                <div>
+                                    <p class="text-xs uppercase tracking-widest text-[var(--user-soft)]">Community averages</p>
+                                    <p class="text-sm text-[var(--user-soft)]" id="modalAvgSummary">Loading...</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2 text-xs">
+                                    <select id="avgGender"
+                                        class="theme-btn border text-[var(--user-soft)] rounded-lg px-3 py-2">
+                                        <option value="">All genders</option>
+                                        <option value="1">Boys</option>
+                                        <option value="2">Girls</option>
+                                    </select>
+                                    <input id="avgAgeMin" type="number" min="0" placeholder="Min age"
+                                        class="w-24 theme-btn border text-[var(--user-soft)] rounded-lg px-3 py-2" />
+                                    <input id="avgAgeMax" type="number" min="0" placeholder="Max age"
+                                        class="w-24 theme-btn border text-[var(--user-soft)] rounded-lg px-3 py-2" />
+                                </div>
+                            </div>
+                            <div class="mt-4 flex flex-col gap-3 text-sm">
+                                <div class="rounded-lg">
+                                    <p class="text-xs uppercase text-[var(--user-soft)]">Avg Score</p>
+                                    <div class="mt-2 h-8 w-full rounded-full theme-card-inner overflow-hidden">
+                                        <div id="avgScoreBar" class="h-full rounded-full flex items-center justify-end"
+                                            style="width: 0%">
+                                            <span id="avgScoreText" class="pr-2 text-xs uppercase tracking-wider">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="rounded-lg">
+                                    <p class="mr-3 text-xs uppercase text-[var(--user-soft)] flex flex-row items-center">Enjoyed
+                                        by <img id="avgAppealIcon" src="/static/icon/earth.svg" alt=""
+                                            class="ml-2 mr-1 w-3.5 h-3.5 invert">
+                                        <span class="text-white" id="avgAppealLabel">-</span>
+                                    </p>
+                                    <div class="mt-2 h-5 w-full rounded-full theme-card-inner overflow-hidden">
+                                        <div id="avgAppealBar"
+                                            class="h-full rounded-full bg-indigo-400 flex items-center justify-end"
+                                            style="width: 0%">
+                                            <span id="avgAppealText"
+                                                class="pr-2 text-xs uppercase tracking-wider text-gray-900">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="rounded-lg">
+                                    <p class="mr-3 text-xs uppercase text-[var(--user-soft)] flex flex-row items-center">Gameplay
+                                        is <img id="avgMoodIcon" src="/static/icon/house.svg" alt=""
+                                            class="ml-2 mr-1 w-3.5 h-3.5 invert">
+                                        <span class="text-white" id="avgMoodLabel">-</span>
+                                    </p>
+                                    <div class="mt-2 h-5 w-full rounded-full theme-card-inner overflow-hidden">
+                                        <div id="avgMoodBar"
+                                            class="h-full rounded-full bg-indigo-400 flex items-center justify-end"
+                                            style="width: 0%">
+                                            <span id="avgMoodText"
+                                                class="pr-2 text-xs uppercase tracking-wider text-gray-900">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="rounded-lg">
+                                    <p class="mr-3 text-xs uppercase text-[var(--user-soft)] flex flex-row items-center">Best
+                                        played <img id="avgFriendIcon" src="/static/icon/user.svg" alt=""
+                                            class="ml-2 mr-1 w-3.5 h-3.5 invert">
+                                        <span class="text-white" id="avgFriendLabel">-</span>
+                                    </p>
+                                    <div class="mt-2 h-5 w-full rounded-full theme-card-inner overflow-hidden">
+                                        <div id="avgFriendBar"
+                                            class="h-full rounded-full bg-indigo-400 flex items-center justify-end"
+                                            style="width: 0%">
+                                            <span id="avgFriendText"
+                                                class="pr-2 text-xs uppercase tracking-wider text-gray-900">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <hr class="my-6 border-t border-white/30">
+                        <div id="timePlayedStatsSection">
+                            <p class="text-xs uppercase tracking-widest text-[var(--user-soft)] mb-4">Community Playtime</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                                <div class="rounded-lg theme-card-inner p-3">
+                                    <p class="text-xs uppercase text-[var(--user-soft)]">Total Players</p>
+                                    <p class="text-lg font-semibold text-white" id="totalPlayersText">-</p>
+                                </div>
+                                <div class="rounded-lg theme-card-inner p-3">
+                                    <p class="text-xs uppercase text-[var(--user-soft)]">Total Time</p>
+                                    <p class="text-lg font-semibold text-white" id="totalTimeText">-</p>
+                                </div>
+                                <div class="rounded-lg theme-card-inner p-3">
+                                    <p class="text-xs uppercase text-[var(--user-soft)]">Avg per Player</p>
+                                    <p class="text-lg font-semibold text-white" id="avgTimePerPlayerText">-</p>
+                                </div>
+                            </div>
+                        </div>
+                        <hr class="my-6 border-t border-white/30">
+                        <div id="favoritesStatsSection">
+                            <p class="text-xs uppercase tracking-widest text-[var(--user-soft)] mb-4">Community Favorites</p>
+                            <div class="grid gap-3 text-sm">
+                                <div class="rounded-lg theme-card-inner p-3">
+                                    <p class="text-xs uppercase text-[var(--user-soft)]">Favorites</p>
+                                    <p class="text-lg font-semibold text-white" id="favoriteCountText">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="modalRightColumn" class="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-2">
+                        <div id="modalInputControlsWrap" class="hidden">
+                            <p class="text-xs uppercase tracking-widest text-[var(--user-soft)] mb-3">Controls</p>
+                            <div class="flex flex-wrap gap-4 items-center" id="inputControlsText"></div>
+                            <hr class="my-6 border-t border-white/30">
+                        </div>
+                        <div id="modalSynopsisSection">
+                            <p class="text-xs uppercase tracking-widest text-[var(--user-soft)] mb-2">Synopsis</p>
+                            <p class="text-sm leading-relaxed text-[var(--user-soft)] whitespace-pre-line" id="modalSynopsis"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
     </div>
 </div>
 <script src="/static/js/details_modal.js"></script>
 
 <style>
+    #detailsPanel,
+    #modalLeftColumn,
+    #modalRightColumn {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    #detailsPanel::-webkit-scrollbar,
+    #modalLeftColumn::-webkit-scrollbar,
+    #modalRightColumn::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
     .animate-opaque {
         animation: opaqueAnim 0.3s ease-out forwards;
     }
 
     .animate-slideIn {
         animation: slideInAnim 0.4s ease-out forwards;
+    }
+
+    .animate-slideUp {
+        animation: slideUpAnim 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-slideDown {
+        animation: slideDownAnim 0.25s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+    }
+
+    .animate-opaqueOut {
+        animation: opaqueOutAnim 0.25s cubic-bezier(0.55, 0, 1, 0.45) forwards;
     }
 
     @keyframes opaqueAnim {
@@ -168,6 +226,16 @@
         }
     }
 
+    @keyframes opaqueOutAnim {
+        from {
+            opacity: 1;
+        }
+
+        to {
+            opacity: 0;
+        }
+    }
+
     @keyframes slideInAnim {
         from {
             transform: translateX(100%);
@@ -175,6 +243,26 @@
 
         to {
             transform: translateX(0);
+        }
+    }
+
+    @keyframes slideUpAnim {
+        from {
+            transform: translateY(100%);
+        }
+
+        to {
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideDownAnim {
+        from {
+            transform: translateY(0);
+        }
+
+        to {
+            transform: translateY(100%);
         }
     }
 
@@ -191,6 +279,17 @@
         to {
             opacity: 1;
             transform: translate(-50%, -50%);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .animate-opaque,
+        .animate-opaqueOut,
+        .animate-slideIn,
+        .animate-slideUp,
+        .animate-slideDown,
+        .animate-fadeup {
+            animation: none;
         }
     }
 </style>
