@@ -17,9 +17,12 @@ def get_oidc():
     return current_app.extensions.get("oidc")
 
 
-def parse_int(value):
-    """Parse string to int, return None if invalid"""
-    return int(value) if value.isdigit() else None
+def parse_int(value, default=None):
+    """Parse string to int, return default if invalid"""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def is_public_profile(user_profile, logged_in_user):

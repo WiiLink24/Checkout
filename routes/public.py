@@ -61,6 +61,10 @@ def get_logged_in_user_info():
 @public_routes_bp.route("/<friend_code>.png", endpoint="friend_code_tag")
 def friend_code_tag(friend_code):
     """Generate a dynamic PNG tag for a user showing their stats and recent games"""
+    user_info = get_logged_in_user_info()
+    authentik_user = find_user_by_wii_number(normalize_serial(friend_code))
+    if not authentik_user or not is_public_profile(authentik_user, user_info):
+        abort(404)
     png_io = generate_user_tag(friend_code)
 
     if png_io is None:
@@ -87,7 +91,7 @@ def recommendations_by_serial(wii_no):
         serial_to_wii = build_serial_to_wii_mapping(authentik_user.get("attributes"))
 
     if authentik_user and serial_prefixes:
-        page = parse_int(request.args.get("page", "1"))
+        page = parse_int(request.args.get("page", "1"), 1)
         if page < 1:
             page = 1
         per_page = 30
@@ -132,7 +136,7 @@ def recommendations_by_serial(wii_no):
     if not serial_has_time_played(serial_prefixes):
         abort(404)
 
-    page = parse_int(request.args.get("page", "1"))
+    page = parse_int(request.args.get("page", "1"), 1)
     if page < 1:
         page = 1
     per_page = 30
@@ -180,7 +184,7 @@ def time_played_by_serial(wii_no):
         serial_prefixes, _ = extract_linked_wiis(authentik_user.get("attributes"))
         serial_to_wii = build_serial_to_wii_mapping(authentik_user.get("attributes"))
     if authentik_user and serial_prefixes:
-        page = parse_int(request.args.get("page", "1"))
+        page = parse_int(request.args.get("page", "1"), 1)
         if page < 1:
             page = 1
         per_page = 30
@@ -224,7 +228,7 @@ def time_played_by_serial(wii_no):
     if not serial_has_time_played(serial_prefixes):
         abort(404)
 
-    page = parse_int(request.args.get("page", "1"))
+    page = parse_int(request.args.get("page", "1"), 1)
     if page < 1:
         page = 1
     per_page = 30
@@ -331,7 +335,7 @@ def favorites_by_serial(wii_no):
         serial_to_wii = build_serial_to_wii_mapping(authentik_user.get("attributes"))
 
     if authentik_user and serial_prefixes:
-        page = parse_int(request.args.get("page", "1"))
+        page = parse_int(request.args.get("page", "1"), 1)
         if page < 1:
             page = 1
         per_page = 30
@@ -366,7 +370,7 @@ def favorites_by_serial(wii_no):
     if not serial_has_time_played(serial_prefixes):
         abort(404)
 
-    page = parse_int(request.args.get("page", "1"))
+    page = parse_int(request.args.get("page", "1"), 1)
     if page < 1:
         page = 1
     per_page = 30
@@ -466,7 +470,7 @@ def contest_submissions_by_serial(wii_no):
 
         viewed_user = build_viewed_user_info(authentik_user)
 
-        page = parse_int(request.args.get("page", "1"))
+        page = parse_int(request.args.get("page", "1"), 1)
         if page < 1:
             page = 1
         per_page = 30
@@ -495,11 +499,7 @@ def contest_submissions_by_serial(wii_no):
             "page": page,
             "total_pages": total_pages,
             "total_count": total_count,
-            "artisan_id": (
-                get_artisan_ids_from_wii_number(wii_no)[0]
-                if get_artisan_ids_from_wii_number(wii_no)
-                else None
-            ),
+            "artisan_id": next(iter(get_artisan_ids_from_wii_number(wii_no)), None),
         }
         return render_template("contest_submissions.html", **context)
 
@@ -610,6 +610,11 @@ def _social_by_serial(wii_no, mode):
     authentik_user = find_user_by_wii_number(wii_no)
 
     if authentik_user:
+        if not is_public_profile(authentik_user, user_info):
+            return (
+                render_template("errors/private_profile.html", user_info=user_info),
+                400,
+            )
         viewed_user = build_viewed_user_info(authentik_user)
         is_unclaimed = False
     else:

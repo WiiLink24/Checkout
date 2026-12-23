@@ -96,10 +96,6 @@ def fetch_open_polls():
     return result
 
 
-def fetch_latest_poll():
-    return fetch_open_polls()[0]
-
-
 def _first_image(html):
     if not html:
         return ""

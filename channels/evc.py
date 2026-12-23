@@ -103,32 +103,39 @@ def fetch_user_polls(wii_numbers, limit=30, offset=0, db_url=None):
     """
     polls = _run_query(query, wii_numbers, db_url)
 
-    # Enrich polls with computed fields
+    question_ids = []
     for poll in polls:
-        # FIrst, we join the polls with type_cd 0 and 1 that have the same question_id, and then we format the ans_cnt for each type_cd
         question_id = poll.get("question_id")
-        if question_id:
-            # Fetch votes and predictions for the same question_id
-            votes_query = f"""
-                SELECT ans_cnt
+        if question_id and question_id not in question_ids:
+            question_ids.append(question_id)
+
+    votes_map = {}
+    predictions_map = {}
+    if question_ids:
+        question_placeholders = ",".join(["%s"] * len(question_ids))
+        rows = _run_query(
+            f"""
+                SELECT question_id, type_cd, ans_cnt
                 FROM votes
-                WHERE question_id = %s AND type_cd = 0 AND wii_no IN ({placeholders})
-            """
-            predictions_query = f"""
-                SELECT ans_cnt
-                FROM votes
-                WHERE question_id = %s AND type_cd = 1 AND wii_no IN ({placeholders})
-            """
-            votes_rows = _run_query(votes_query, [question_id] + wii_numbers, db_url)
-            predictions_rows = _run_query(
-                predictions_query, [question_id] + wii_numbers, db_url
+                WHERE question_id IN ({question_placeholders})
+                  AND type_cd IN (0, 1)
+                  AND wii_no IN ({placeholders})
+            """,
+            question_ids + wii_numbers,
+            db_url,
+        )
+        for row in rows:
+            target = votes_map if row.get("type_cd") == 0 else predictions_map
+            target.setdefault(row.get("question_id"), []).append(
+                format_ans_cnt(row.get("ans_cnt", "0"))
             )
 
-            # Format ans_cnt for votes and predictions
-            poll["votes"] = [format_ans_cnt(v.get("ans_cnt", "0")) for v in votes_rows]
-            poll["predictions"] = [
-                format_ans_cnt(p.get("ans_cnt", "0")) for p in predictions_rows
-            ]
+    # Enrich polls with computed fields
+    for poll in polls:
+        question_id = poll.get("question_id")
+        if question_id:
+            poll["votes"] = votes_map.get(question_id, [])
+            poll["predictions"] = predictions_map.get(question_id, [])
 
             formatted_votes = []
             for vote_array in poll["votes"]:

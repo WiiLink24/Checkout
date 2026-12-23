@@ -1,6 +1,7 @@
 """Top pages take a while to generate per request, so the request ends up failing, instead we cache the html and regen every day."""
 
 import os
+from pathlib import Path
 from flask import render_template
 from channels.nc import (
     fetch_top_most_played,
@@ -8,8 +9,16 @@ from channels.nc import (
     fetch_top_favorites,
 )
 
-CACHE_DIR = "cache"
+CACHE_DIR = str(Path(__file__).resolve().parent.parent / "cache")
 _app = None
+
+
+def _write_cache(cache_filename, content):
+    cache_file = os.path.join(CACHE_DIR, cache_filename)
+    tmp_file = f"{cache_file}.tmp.{os.getpid()}"
+    with open(tmp_file, "w") as f:
+        f.write(content)
+    os.replace(tmp_file, cache_file)
 
 
 def init_cache(app=None):
@@ -35,8 +44,7 @@ def generate_top_page_cache():
                 games_html = render_template(
                     "partials/games_grid.html", games=games, score_type=score_type
                 )
-                with open(os.path.join(CACHE_DIR, cache_file), "w") as f:
-                    f.write(games_html)
+                _write_cache(cache_file, games_html)
                 print(f"[CACHE] Generated cache for {cache_file}")
         except Exception as e:
             import traceback
@@ -57,8 +65,7 @@ def load_cached_games(cache_filename, fetch_func, score_type):
             "partials/games_grid.html", games=games, score_type=score_type
         )
         try:
-            with open(cache_file, "w") as f:
-                f.write(games_html)
+            _write_cache(cache_filename, games_html)
         except Exception as e:
             print(f"[CACHE] Failed to save cache: {e}")
 
