@@ -27,122 +27,91 @@ def get_oidc():
     return oidc
 
 
-def search_games_by_title(search_query, offset=0, limit=15):
-    """Search games by title or game_id with pagination"""
-    query = """
-        SELECT t.game_id, t.title_en, t.display_name, t.synopsis_en, t.genre, t.developer,
-               t.publisher, t.rating_type, t.rating_value, t.release_year, t.release_month, t.release_day,
-             t.region, t.input_controls, t.wifi_players,
-               COALESCE(b.favorite_count, 0) AS favorite_count,
-               COALESCE(b.user_count, 0) AS user_count
-        FROM titles t
-        LEFT JOIN (
-            SELECT game_id, COUNT(*) AS favorite_count, COUNT(DISTINCT serial_number) AS user_count
-            FROM bookmarks
-            GROUP BY game_id
-        ) b ON t.game_id LIKE b.game_id || '%%'
-        WHERE LOWER(t.title_en) LIKE %s OR LOWER(t.game_id) LIKE %s
-        ORDER BY favorite_count DESC
+_SEARCH_GROUP = "LEFT(t.game_id, 3), LENGTH(t.game_id) > 4"
+_SEARCH_ORDER = """
+    CASE SUBSTRING(t.game_id, 4, 1)
+        WHEN 'E' THEN 1 WHEN 'P' THEN 2 WHEN 'A' THEN 3
+        WHEN 'J' THEN 4 WHEN 'K' THEN 5 WHEN 'C' THEN 6
+        ELSE 7
+    END, LENGTH(t.game_id) DESC, t.game_id
+"""
+
+
+def _search_games(condition, params, offset, limit):
+    query = f"""
+        SELECT * FROM (
+            SELECT DISTINCT ON ({_SEARCH_GROUP})
+                t.game_id, t.game_type, t.title_en, t.display_name, t.synopsis_en, t.genre, t.developer,
+                t.publisher, t.rating_type, t.rating_value, t.release_year, t.release_month, t.release_day,
+                t.region, t.input_controls, t.wifi_players, t.input_players,
+                COALESCE(b.favorite_count, 0) AS favorite_count,
+                COALESCE(b.user_count, 0) AS user_count
+            FROM titles t
+            LEFT JOIN (
+                SELECT game_id, COUNT(*) AS favorite_count, COUNT(DISTINCT serial_number) AS user_count
+                FROM bookmarks
+                GROUP BY game_id
+            ) b ON t.game_id LIKE b.game_id || '%%'
+            WHERE ({condition})
+              AND t.game_type <> 'CUSTOM'
+            ORDER BY {_SEARCH_GROUP}, {_SEARCH_ORDER}
+        ) grouped
+        ORDER BY favorite_count DESC, game_id
         LIMIT %s OFFSET %s
     """
-    search_param = f"%{search_query}%"
     return (
-        _run_query(
-            query,
-            [search_param, search_param, limit, offset],
-            config.db_url,
-            use_cache=False,
-        )
+        _run_query(query, [*params, limit, offset], config.db_url, use_cache=False)
         or []
+    )
+
+
+def _count_games(condition, params):
+    query = f"""
+        SELECT COUNT(DISTINCT ({_SEARCH_GROUP})) AS total
+        FROM titles t
+        WHERE ({condition})
+          AND t.game_type <> 'CUSTOM'
+    """
+    result = _run_query(query, params, config.db_url, use_cache=False)
+    return result[0].get("total", 0) if result else 0
+
+
+def search_games_by_title(search_query, offset=0, limit=15):
+    """Search games by title or game_id with pagination"""
+    p = f"%{search_query}%"
+    return _search_games(
+        "LOWER(t.title_en) LIKE %s OR LOWER(t.game_id) LIKE %s", [p, p], offset, limit
     )
 
 
 def count_games_by_title(search_query):
     """Count total games matching title search"""
-    query = """
-        SELECT COUNT(*) AS total
-        FROM titles t
-        WHERE LOWER(t.title_en) LIKE %s OR LOWER(t.game_id) LIKE %s
-    """
-    search_param = f"%{search_query}%"
-    result = _run_query(
-        query, [search_param, search_param], config.db_url, use_cache=False
-    )
-    return result[0].get("total", 0) if result else 0
+    p = f"%{search_query}%"
+    return _count_games("LOWER(t.title_en) LIKE %s OR LOWER(t.game_id) LIKE %s", [p, p])
 
 
 def search_games_by_publisher(search_query, offset=0, limit=15):
     """Search games by publisher with pagination"""
-    query = """
-        SELECT t.game_id, t.title_en, t.display_name, t.synopsis_en, t.genre, t.developer,
-               t.publisher, t.rating_type, t.rating_value, t.release_year, t.release_month, t.release_day,
-             t.region, t.input_controls, t.wifi_players, t.input_players,
-               COALESCE(b.favorite_count, 0) AS favorite_count,
-               COALESCE(b.user_count, 0) AS user_count
-        FROM titles t
-        LEFT JOIN (
-            SELECT game_id, COUNT(*) AS favorite_count, COUNT(DISTINCT serial_number) AS user_count
-            FROM bookmarks
-            GROUP BY game_id
-        ) b ON t.game_id LIKE b.game_id || '%%'
-        WHERE LOWER(t.publisher) LIKE %s
-        ORDER BY favorite_count DESC
-        LIMIT %s OFFSET %s
-    """
-    search_param = f"%{search_query}%"
-    return (
-        _run_query(query, [search_param, limit, offset], config.db_url, use_cache=False)
-        or []
+    return _search_games(
+        "LOWER(t.publisher) LIKE %s", [f"%{search_query}%"], offset, limit
     )
 
 
 def count_games_by_publisher(search_query):
     """Count total games matching publisher search"""
-    query = """
-        SELECT COUNT(*) AS total
-        FROM titles t
-        WHERE LOWER(t.publisher) LIKE %s
-    """
-    search_param = f"%{search_query}%"
-    result = _run_query(query, [search_param], config.db_url, use_cache=False)
-    return result[0].get("total", 0) if result else 0
+    return _count_games("LOWER(t.publisher) LIKE %s", [f"%{search_query}%"])
 
 
 def search_games_by_developer(search_query, offset=0, limit=15):
     """Search games by developer with pagination"""
-    query = """
-        SELECT t.game_id, t.title_en, t.display_name, t.synopsis_en, t.genre, t.developer,
-               t.publisher, t.rating_type, t.rating_value, t.release_year, t.release_month, t.release_day,
-             t.region, t.input_controls, t.wifi_players, t.input_players,
-               COALESCE(b.favorite_count, 0) AS favorite_count,
-               COALESCE(b.user_count, 0) AS user_count
-        FROM titles t
-        LEFT JOIN (
-            SELECT game_id, COUNT(*) AS favorite_count, COUNT(DISTINCT serial_number) AS user_count
-            FROM bookmarks
-            GROUP BY game_id
-        ) b ON t.game_id LIKE b.game_id || '%%'
-        WHERE LOWER(t.developer) LIKE %s
-        ORDER BY favorite_count DESC
-        LIMIT %s OFFSET %s
-    """
-    search_param = f"%{search_query}%"
-    return (
-        _run_query(query, [search_param, limit, offset], config.db_url, use_cache=False)
-        or []
+    return _search_games(
+        "LOWER(t.developer) LIKE %s", [f"%{search_query}%"], offset, limit
     )
 
 
 def count_games_by_developer(search_query):
     """Count total games matching developer search"""
-    query = """
-        SELECT COUNT(*) AS total
-        FROM titles t
-        WHERE LOWER(t.developer) LIKE %s
-    """
-    search_param = f"%{search_query}%"
-    result = _run_query(query, [search_param], config.db_url, use_cache=False)
-    return result[0].get("total", 0) if result else 0
+    return _count_games("LOWER(t.developer) LIKE %s", [f"%{search_query}%"])
 
 
 @misc_routes_bp.route("/search", endpoint="search")

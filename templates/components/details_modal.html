@@ -1,4 +1,4 @@
-<div id="detailsModal" class="fixed inset-0 z-50 hidden items-end justify-center">
+<div id="detailsModal" class="fixed inset-0 z-[100000] hidden items-end justify-center">
     <div id="modalOverlay" class="absolute inset-0 bg-black/70 backdrop-blur-sm animate-opaque touch-none" data-modal-close></div>
     <div
         id="detailsPanel"
@@ -181,6 +181,34 @@
 <script src="/static/js/details_modal.js"></script>
 
 <style>
+    :root.details-modal-vt::view-transition-group(vt-details-panel) {
+        z-index: 1;
+    }
+
+    :root.details-modal-vt::view-transition-group(vt-details-title) {
+        z-index: 2;
+    }
+
+    :root.details-modal-vt::view-transition-group(vt-details-cover) {
+        z-index: 3;
+    }
+
+    :root.details-modal-vt::view-transition-group(root),
+    :root.details-modal-vt::view-transition-group(vt-details-panel),
+    :root.details-modal-vt::view-transition-group(vt-details-cover),
+    :root.details-modal-vt::view-transition-group(vt-details-title),
+    :root.details-modal-vt::view-transition-old(root),
+    :root.details-modal-vt::view-transition-old(vt-details-panel),
+    :root.details-modal-vt::view-transition-old(vt-details-cover),
+    :root.details-modal-vt::view-transition-old(vt-details-title),
+    :root.details-modal-vt::view-transition-new(root),
+    :root.details-modal-vt::view-transition-new(vt-details-panel),
+    :root.details-modal-vt::view-transition-new(vt-details-cover),
+    :root.details-modal-vt::view-transition-new(vt-details-title) {
+        animation-duration: 0.32s;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     #detailsPanel,
     #modalLeftColumn,
     #modalRightColumn {
@@ -194,6 +222,19 @@
         display: none;
         width: 0;
         height: 0;
+    }
+
+    .vt-clone {
+        position: fixed !important;
+        margin: 0 !important;
+        transform: none !important;
+        translate: none !important;
+        scale: none !important;
+        rotate: none !important;
+        max-width: none !important;
+        max-height: none !important;
+        visibility: visible !important;
+        pointer-events: none;
     }
 
     .animate-opaque {

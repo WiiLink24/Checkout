@@ -233,7 +233,47 @@
         return raw.split(",").map((g) => g.trim().toUpperCase()).filter(Boolean).join(" | ") || "-";
     }
 
-    function openModal(data) {
+    const VT_COVER_NAME = "vt-details-cover";
+    const VT_TITLE_NAME = "vt-details-title";
+    const VT_PANEL_NAME = "vt-details-panel";
+
+    function claimViewTransitionName(el, name) {
+        if (!el) return null;
+        const previous = el.style.getPropertyValue("view-transition-name");
+        const priority = el.style.getPropertyPriority("view-transition-name");
+        el.style.setProperty("view-transition-name", name);
+        return () => {
+            if (previous) {
+                el.style.setProperty("view-transition-name", previous, priority);
+            } else {
+                el.style.removeProperty("view-transition-name");
+            }
+        };
+    }
+
+    function findSourceElements(trigger, title) {
+        if (!trigger) return { cover: null, title: null };
+        const scope = trigger.querySelector("img")
+            ? trigger
+            : trigger.closest(".theme-card, .home-game-card") || trigger.parentElement;
+        if (!scope) return { cover: null, title: null };
+
+        const cover = scope.querySelector('img[alt$=" Cover"]') || scope.querySelector("img[data-fallback]");
+        let titleEl = null;
+        if (title) {
+            const candidates = Array.from(scope.querySelectorAll("h1, h2, h3, h4, h5, h6, p, span")).filter(
+                (el) => el.children.length === 0 && el.textContent.trim() === title.trim() && el.getClientRects().length > 0
+            );
+            candidates.sort((a, b) => {
+                const headingRank = (el) => (el.matches("h1, h2, h3, h4, h5, h6") ? 0 : 1);
+                return headingRank(a) - headingRank(b) || a.textContent.length - b.textContent.length;
+            });
+            titleEl = candidates[0] || null;
+        }
+        return { cover, title: titleEl };
+    }
+
+    function renderModal(data, animate = true) {
         const synopsisText = (data.synopsis || "").trim();
         const hasSynopsis = Boolean(synopsisText);
         synopsisEl.textContent = synopsisText;
@@ -375,18 +415,112 @@
             clearTimeout(closeTimer);
             closeTimer = null;
         }
-        if (panelEl) {
-            panelEl.classList.remove("animate-slideDown");
-            panelEl.classList.add("animate-slideUp");
-        }
-        if (overlayEl) {
-            overlayEl.classList.remove("animate-opaqueOut");
-            overlayEl.classList.add("animate-opaque");
+        if (animate) {
+            if (panelEl) {
+                panelEl.classList.remove("animate-slideDown");
+                panelEl.classList.add("animate-slideUp");
+            }
+            if (overlayEl) {
+                overlayEl.classList.remove("animate-opaqueOut");
+                overlayEl.classList.add("animate-opaque");
+            }
+        } else {
+            if (panelEl) panelEl.classList.remove("animate-slideDown", "animate-slideUp");
+            if (overlayEl) overlayEl.classList.remove("animate-opaqueOut", "animate-opaque");
         }
         modal.classList.remove("hidden");
         modal.classList.add("flex");
         lockPageScroll();
         loadAverages();
+    }
+
+    function openModal(data, trigger) {
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!trigger || reduceMotion || typeof document.startViewTransition !== "function") {
+            renderModal(data);
+            return;
+        }
+
+        const source = findSourceElements(trigger, data.title || "");
+        const coverVisible =
+            Boolean(source.cover) &&
+            Boolean(data.coverUrl) &&
+            getComputedStyle(source.cover).display !== "none" &&
+            source.cover.getClientRects().length > 0;
+        const restores = [];
+        const clones = [];
+        const keepNamed = new Set([source.cover, source.title, coverEl, titleDetailEl, panelEl].filter(Boolean));
+
+        document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => {
+            if (keepNamed.has(el)) return;
+            const value = el.style.getPropertyValue("view-transition-name");
+            if (!value) return;
+            const priority = el.style.getPropertyPriority("view-transition-name");
+            el.style.removeProperty("view-transition-name");
+            restores.push(() => el.style.setProperty("view-transition-name", value, priority));
+        });
+
+        const rename = (el, name) => {
+            if (!el) return;
+            const restore = claimViewTransitionName(el, name);
+            if (restore) restores.push(restore);
+        };
+        rename(coverVisible ? source.cover : null, VT_COVER_NAME);
+        rename(source.title, VT_TITLE_NAME);
+
+        const createClone = (el, name) => {
+            const rect = el.getBoundingClientRect();
+            const clone = el.cloneNode(true);
+            clone.removeAttribute("id");
+            clone.classList.add("vt-clone");
+            clone.style.viewTransitionName = name;
+            clone.style.left = `${rect.left}px`;
+            clone.style.top = `${rect.top}px`;
+            clone.style.width = `${rect.width}px`;
+            clone.style.height = `${rect.height}px`;
+            modal.appendChild(clone);
+            clones.push(clone);
+        };
+
+        document.documentElement.classList.add("details-modal-vt");
+        const transition = document.startViewTransition(() => {
+            source.cover?.style.removeProperty("view-transition-name");
+            source.title?.style.removeProperty("view-transition-name");
+            renderModal(data, false);
+            if (coverVisible) {
+                createClone(coverEl, VT_COVER_NAME);
+                coverEl.style.visibility = "hidden";
+            }
+            if (source.title) {
+                createClone(titleDetailEl, VT_TITLE_NAME);
+                titleDetailEl.style.visibility = "hidden";
+            }
+            rename(panelEl, VT_PANEL_NAME);
+        });
+
+        transition.ready.then(() => {
+            try {
+                document.documentElement.animate(
+                    [{ translate: "0 100%" }, { translate: "0 0" }],
+                    {
+                        duration: 280,
+                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        pseudoElement: `::view-transition-group(${VT_PANEL_NAME})`,
+                    }
+                );
+            } catch (error) {
+                // Pseudo-element animations are optional; the transition still works without them.
+            }
+        });
+
+        transition.finished.finally(() => {
+            clones.forEach((clone) => clone.remove());
+            restores.forEach((restore) => restore());
+            panelEl.style.removeProperty("view-transition-name");
+            coverEl.style.removeProperty("visibility");
+            titleDetailEl.style.removeProperty("visibility");
+            document.documentElement.classList.remove("details-modal-vt");
+        });
     }
 
     function closeModal() {
@@ -434,7 +568,7 @@
                 inputPlayers: button.dataset.inputPlayers,
                 wifiPlayers: button.dataset.wifiPlayers,
                 source: button.dataset.source || "recommendations"
-            });
+            }, button);
         });
     });
 

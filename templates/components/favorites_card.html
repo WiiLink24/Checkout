@@ -1,9 +1,20 @@
-<div class="relative rounded-2xl theme-card border shadow-xl overflow-hidden">
     {% set cover = namespace(url='', fallback='') %}
     {% set vt_name = namespace(name='') %}
     {% set cover_game = rec %}
     {% include "components/game_cover_vars.html" %}
     {% include "components/vt_cover_name.html" %}
+<button type="button"
+    data-modal-open data-source="favorites" data-title="{{ rec.title_en or rec.title }}"
+                    data-game-id="{{ rec.game_id }}" data-cover-url="{{ cover.url }}"
+                    data-cover-fallback="{{ cover.fallback }}" data-release-year="{{ rec.release_year or '' }}"
+                    data-release-month="{{ rec.release_month or '' }}" data-release-day="{{ rec.release_day or '' }}"
+                    data-genre="{{ rec.genre or '' }}" data-developer="{{ rec.developer or '' }}"
+                    data-publisher="{{ rec.publisher or '' }}" data-rating-type="{{ rec.rating_type or '' }}"
+                    data-rating-value="{{ rec.rating_value or '' }}" data-synopsis="{{ rec.synopsis_en or '' }}"
+                    data-favorite-count="{{ rec.favorite_count or 0 }}" data-favorite-user-count="{{ rec.user_count or 0 }}"
+                    {%- if rec.input_controls %} data-input-controls='{{ rec.input_controls | tojson }}' {% endif %}
+                    data-wifi-players="{{ rec.wifi_players or 0 }}" data-input-players="{{ rec.input_players or 0 }}"
+    class="relative rounded-2xl theme-card border shadow-xl overflow-hidden text-left w-full cursor-pointer transition duration-200 hover:scale-105">
     <div class="absolute inset-x-0 top-0 h-44 bg-center bg-cover blur-lg opacity-10"
         style="background-image: url('{{ cover.url }}'); -webkit-mask-image: linear-gradient(to bottom, rgba(255,255,255,1), rgba(255,255,255,0)); mask-image: linear-gradient(to bottom, rgba(255,255,255,1), rgba(255,255,255,0));">
     </div>
@@ -31,13 +42,13 @@
                                 class="h-8 object-contain">{% endif %}
                             {% if rec.genre %}
                             {% set genres = rec.genre.split(',') %}
-                            <span class="px-3 py-1 rounded-full bg-gray-900/60">
+                            <span class="px-3 py-1 !bg-[var(--user-soft)] !text-[var(--user-dark)] rounded-full theme-chip">
                                 {% for genre in genres[:3] %}
                                 {{ genre.strip().upper() }}{% if not loop.last %} | {% endif %}
                                 {% endfor %}
                             </span>
                             {% endif %}
-                            {% if rec.publisher %}<span class="px-3 py-1 rounded-full bg-gray-900/60">{{ rec.publisher
+                            {% if rec.publisher %}<span class="px-3 py-1 !bg-[var(--user-soft)] !text-[var(--user-dark)] rounded-full theme-chip">{{ rec.publisher
                                 }}</span>{% endif %}
                         </div>
                     </span>
@@ -51,20 +62,5 @@
                 <p class="text-2xl font-bold text-white mt-1">{{ rec.favorite_count }}</p>
             </div>
         </div>
-        <div class="mt-5 flex items-center justify-end gap-4">
-            <button
-                class="px-4 py-2 text-xs uppercase tracking-wider font-semibold theme-btn text-white rounded-lg border transition"
-                data-modal-open data-source="favorites" data-title="{{ rec.title_en or rec.title }}"
-                data-game-id="{{ rec.game_id }}" data-cover-url="{{ cover.url }}"
-                data-cover-fallback="{{ cover.fallback }}" data-release-year="{{ rec.release_year or '' }}"
-                data-release-month="{{ rec.release_month or '' }}" data-release-day="{{ rec.release_day or '' }}"
-                data-genre="{{ rec.genre or '' }}" data-developer="{{ rec.developer or '' }}"
-                data-publisher="{{ rec.publisher or '' }}" data-rating-type="{{ rec.rating_type or '' }}"
-                data-rating-value="{{ rec.rating_value or '' }}" data-synopsis="{{ rec.synopsis_en or '' }}"
-                data-favorite-count="{{ rec.favorite_count or 0 }}" data-favorite-user-count="{{ rec.user_count or 0 }}"
-                {%- if rec.input_controls %} data-input-controls='{{ rec.input_controls | tojson }}' {% endif %}
-                data-wifi-players="{{ rec.wifi_players or 0 }}" data-input-players="{{ rec.input_players or 0 }}">View
-                details</button>
-        </div>
     </div>
-</div>
+</button>
