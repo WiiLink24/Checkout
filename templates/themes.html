@@ -3,17 +3,34 @@
 {% block title %}WiiLink Checkout | Themes{% endblock %}
 
 {% block content %}
-<div class="min-h-screen px-4 sm:px-6 lg:px-8 py-12">
+<style>
+    .theme-category {
+        scroll-margin-top: 7rem;
+    }
+
+    #earnPointsDialog::backdrop {
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(4px);
+    }
+</style>
+<div id="themesTop" class="min-h-screen px-4 sm:px-6 lg:px-8 py-12">
     <div class="max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
             <div>
                 <h1 class="text-4xl font-bold text-white">Theme Shop</h1>
                 <p class="text-[var(--user-soft)] mt-2">Unlock a look for your profile and make it yours.</p>
             </div>
-            <div class="theme-card border rounded-xl px-5 py-3 text-right">
-                <p class="text-xs uppercase tracking-widest text-[var(--user-soft)]">Your balance</p>
-                <p class="text-2xl font-bold text-white">{{ theme_data.points.balance|default(0) }} <span
-                        class="text-sm text-[var(--user-soft)]">points</span></p>
+            <div class="theme-card border rounded-xl px-5 py-3 flex items-center gap-4">
+                <div class="text-right">
+                    <p class="text-xs uppercase tracking-widest text-[var(--user-soft)]">Your balance</p>
+                    <p class="text-2xl font-bold text-white">{{ theme_data.points.balance|default(0) }} <span
+                            class="text-sm text-[var(--user-soft)]">points</span></p>
+                </div>
+                <button type="button" aria-label="How to earn points"
+                    class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[var(--user-transparent)] bg-[var(--user-base)] text-[var(--user-soft)] transition hover:text-white"
+                    onclick="document.getElementById('earnPointsDialog').showModal()">
+                    <img src="/static/icon/circle-question-mark.svg" alt="" class="w-5 h-5 invert">
+                </button>
             </div>
         </div>
 
@@ -25,23 +42,17 @@
         </div>
         {% endif %}
 
-        <section class="theme-card border rounded-2xl p-5 sm:p-6 mb-8">
-            <div class="flex items-center gap-3 mb-4">
-                <h2 class="text-xl font-bold text-white">How to Earn Points</h2>
-            </div>
-            <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-[var(--user-soft)]">
-                <li class="flex items-center gap-3"><img src="/static/icon/clock.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Play games</strong> - earn 1 point per hour of playtime</span></li>
-                <li class="flex items-center gap-3"><img src="/static/icon/star.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Leave reviews</strong> - 5 points per game recommendation</span></li>
-                <li class="flex items-center gap-3"><img src="/static/icon/chart-line.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Vote in polls</strong> - 5 points per poll</span></li>
-                <li class="flex items-center gap-3"><img src="/static/icon/send-horizontal.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Enter contests</strong> - 10 points per submission</span></li>
-                <li class="flex items-center gap-3"><img src="/static/icon/trophy.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Place in contests</strong> - 50 / 40 / 30 points for percentile 100% / 90% / 80%</span></li>
-                <li class="flex items-center gap-3"><img src="/static/icon/badge-check.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Unlock achievements</strong> - 50 points per achievement</span></li>
-            </ul>
-            <p class="text-xs text-white/30 mt-4">Points refresh automatically as you keep using the service.</p>
-        </section>
+        <nav id="themeFilters" class="sticky top-5 z-30 mb-8 flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none rounded-xl sm:flex-wrap sm:overflow-visible border border-[var(--user-transparent)] bg-[var(--user-dark)]/60 px-4 py-3 backdrop-blur-md" aria-label="Theme categories">
+            <a href="#themesTop"
+                class="theme-filter-btn flex-shrink-0 whitespace-nowrap px-4 py-2 rounded-lg border border-[var(--user-transparent)] bg-[var(--user-base)] text-sm text-[var(--user-soft)] cursor-pointer transition">All</a>
+            {% for category in categories %}
+            <a href="#theme-category-{{ loop.index0 }}"
+                class="theme-filter-btn flex-shrink-0 whitespace-nowrap px-4 py-2 rounded-lg border border-[var(--user-transparent)] bg-[var(--user-base)] hover:bg-[var(--user-dark)] text-sm text-[var(--user-soft)] cursor-pointer transition">{{ category.title }}</a>
+            {% endfor %}
+        </nav>
 
         {% for category in categories %}
-        <section class="mb-10">
+        <section id="theme-category-{{ loop.index0 }}" class="theme-category mb-10">
             <div class="mb-4">
                 <h2 class="text-2xl font-bold text-white">{{ category.title }}</h2>
                 <p class="text-[var(--user-soft)] mt-1">{{ category.description }}</p>
@@ -59,7 +70,7 @@
                     }
                 </style>
                 {% endif %}
-                <article class="theme-card border rounded-2xl overflow-hidden">
+                <article class="theme-card {% if active %}border-[5px] !border-[var(--user-soft)]{% else %}border{% endif %} rounded-2xl overflow-hidden hover:scale-105 transition">
                 <div class="flex flex-row items-start h-[200px] overflow-hidden relative"
                     style="background-color: {{ theme.base }}; color: {{ theme.soft }}; font-family: {{ theme.font or 'inherit' }}; !important">
                     {% if theme.bgm %}
@@ -99,35 +110,29 @@
                         {% endif %}
                     </div>
                     <div class="mt-5 flex items-center justify-between gap-3">
-                        {% if active %}
-                        <span class="flex flex-row items-center gap-3 text-sm text-emerald-300"><img src="/static/icon/badge-check.svg" alt="Active" class="w-5 h-5 invert"> Active</span>
-                        {% elif owned %}
-                        <span class="flex flex-row items-center gap-3 text-sm text-[var(--user-soft)]"><img src="/static/icon/lock-open.svg" alt="Unlocked" class="w-5 h-5 invert"> Unlocked</span>
-                        {% elif not owned and not theme.id == 'default' %}
-                        <span class="flex flex-row items-center gap-3 text-sm text-[var(--user-soft)]"><img src="/static/icon/lock.svg" alt="Locked" class="w-5 h-5 invert"> Locked</span>
-                        {% endif %}
                         {% if active and theme.id != 'default' %}
-                        <form method="post"><input type="hidden" name="action" value="deactivate"><input type="hidden"
+                        <form method="post" class="w-full"><input type="hidden" name="action" value="deactivate"><input type="hidden"
                             name="theme_id" value="default"><button
-                            class="theme-btn border rounded-lg px-4 py-2 text-sm text-white">Use default</button>
+                            class="w-full theme-btn border rounded-lg px-4 py-2 text-sm text-white">Use default</button>
                         </form>
                         {% elif active and theme.id == 'default' %}
                         {% elif not active and theme.id == 'default' %}
-                        <form method="post"><input type="hidden" name="action" value="deactivate"><input type="hidden"
+                        <form method="post" class="w-full"><input type="hidden" name="action" value="deactivate"><input type="hidden"
                             name="theme_id" value="default"><button
-                            class="theme-btn border rounded-lg px-4 py-2 text-sm text-white">Use default</button>
+                            class="w-full theme-btn border rounded-lg px-4 py-2 text-sm text-white">Use default</button>
                         </form>
                         {% elif owned %}
-                        <form method="post"><input type="hidden" name="action" value="activate"><input type="hidden"
+                        <form method="post" class="w-full"><input type="hidden" name="action" value="activate"><input type="hidden"
                                 name="theme_id" value="{{ theme.id }}"><button
-                                class="theme-btn bg-[var(--user-soft)] border rounded-lg px-4 py-2 text-sm text-white">Activate</button>
+                                class="w-full theme-btn bg-[var(--user-soft)] border rounded-lg px-4 py-2 text-sm text-white">Activate</button>
                         </form>
                         {% else %}
                         <form method="post"
+                        class="w-full"
                             onsubmit="return confirm('Unlock ' + {{ theme.name|tojson }} + ' for {{ theme.price }} points?');"><input
                                 type="hidden" name="action" value="unlock"><input type="hidden"
                                 name="theme_id" value="{{ theme.id }}"><button
-                                class="theme-btn border rounded-lg px-4 py-2 text-sm text-white">Unlock</button>
+                                class="w-full theme-btn !bg-[var(--user-base)] border rounded-lg px-4 py-2 text-sm text-white">Purchase for <b>{{ theme.price }}</b> points</button>
                         </form>
                         {% endif %}
                     </div>
@@ -152,4 +157,28 @@
         </section>
     </div>
 </div>
+
+<dialog id="earnPointsDialog" class="m-auto w-[calc(100%-2rem)] max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-[var(--user-transparent)] bg-[var(--user-dark)] p-0 text-white shadow-2xl"
+    onclick="if (event.target === this) this.close()">
+    <div class="p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-4 mb-5">
+            <h2 class="text-xl font-bold text-white">How to Earn Points</h2>
+            <button type="button" aria-label="Close"
+                class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--user-transparent)] theme-btn text-[var(--user-soft)] hover:text-white transition"
+                onclick="this.closest('dialog').close()">
+                <span aria-hidden="true" class="text-xl leading-none"><img src="/static/icon/x.svg" alt="Close" class="w-5 h-5 invert"></span>
+            </button>
+        </div>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-[var(--user-soft)]">
+            <li class="flex items-center gap-3"><img src="/static/icon/clock.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Play games</strong> - earn 1 point per hour of playtime</span></li>
+            <li class="flex items-center gap-3"><img src="/static/icon/star.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Leave reviews</strong> - 5 points per game recommendation</span></li>
+            <li class="flex items-center gap-3"><img src="/static/icon/chart-line.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Vote in polls</strong> - 5 points per poll</span></li>
+            <li class="flex items-center gap-3"><img src="/static/icon/send-horizontal.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Enter contests</strong> - 10 points per submission</span></li>
+            <li class="flex items-center gap-3"><img src="/static/icon/trophy.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Place in contests</strong> - 50 / 40 / 30 points for percentile 100% / 90% / 80%</span></li>
+            <li class="flex items-center gap-3"><img src="/static/icon/badge-check.svg" alt="" class="w-5 h-5 invert opacity-60"> <span><strong>Unlock achievements</strong> - 50 points per achievement</span></li>
+        </ul>
+        <p class="text-xs text-white/30 mt-4">Points refresh automatically as you keep using the service.</p>
+    </div>
+</dialog>
+
 {% endblock %}
