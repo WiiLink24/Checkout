@@ -40,7 +40,7 @@ def top_best_games():
 @trending_bp.route("/top/favorites", endpoint="top_favorites")
 def top_favorites():
     games_html = load_cached_games(
-        "top_favorites.html", fetch_top_favorites, "favorites"
+        "top_favorites.html", fetch_top_favorites, "most_favorited"
     )
     user_info = get_logged_in_user_info()
     return render_template(
