@@ -522,9 +522,9 @@ def recommendation_averages():
     if not game_id:
         return jsonify({"error": "game_id is required"}), 400
 
-    gender = parse_int(request.args.get("gender", ""), default=None)
-    age_min = parse_int(request.args.get("age_min", ""), default=None)
-    age_max = parse_int(request.args.get("age_max", ""), default=None)
+    gender = parse_int(request.args.get("gender", ""))
+    age_min = parse_int(request.args.get("age_min", ""))
+    age_max = parse_int(request.args.get("age_max", ""))
 
     averages = fetch_recommendation_averages(
         game_id[:3], gender=gender, age_min=age_min, age_max=age_max
