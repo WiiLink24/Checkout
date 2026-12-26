@@ -1,6 +1,5 @@
 from flask import (
     Blueprint,
-    g,
     redirect,
     url_for,
     render_template,
@@ -9,6 +8,7 @@ from flask import (
     send_file,
     make_response,
     flash,
+    g,
     has_request_context,
     session as flask_session,
 )
@@ -16,13 +16,16 @@ import csv
 import io
 import zipfile
 from datetime import datetime, timedelta
-from utils.auth import get_user_profile, build_user_info
-from utils.helpers import parse_int
+from utils.auth import (
+    get_user_profile,
+    build_user_info,
+    sync_achievements_to_session,
+)
+from utils.helpers import parse_int, parse_page
 from utils.utils import (
     get_serial_prefixes,
     build_serial_to_wii_mapping,
     find_user_by_wii_number,
-    store_session_achievements,
     cache,
     extract_linked_wiis,
 )
@@ -125,7 +128,6 @@ def _apply_coupon(coupon, payload, user):
         return applied
 
     update_user_achievements(user, payload)
-    store_session_achievements(payload)
     return applied
 
 
@@ -215,7 +217,6 @@ def themes():
         from utils.utils import update_user_achievements
 
         update_user_achievements(user, payload)
-        store_session_achievements(payload)
 
     if user_info is not None:
         user_info["achievements"] = payload
@@ -357,22 +358,14 @@ def toggle_friend():
         follow(own_wii, friend_code)
         is_friend = True
 
-    cache.delete(f"friends:{own_wii}")
     return jsonify(
         {"ok": True, "is_friend": is_friend, "friend_count": count_following(own_wii)}
     )
 
 
 def _resolve_friends(wii_number):
-    cache_key = f"friends:{wii_number}"
-    cached = cache.get(cache_key)
-    if cached is not None:
-        return cached
-
     codes = fetch_following(wii_number)
-    friends = resolve_user_cards(codes) if codes else []
-    cache.set(cache_key, friends, timeout=300)
-    return friends
+    return resolve_user_cards(codes)
 
 
 @auth_routes_bp.route("/followers", endpoint="followers_page")
@@ -417,27 +410,33 @@ def set_oidc(oidc_instance):
 
 
 def get_logged_in_user_info(force_refresh=False):
-    if not (oidc and oidc.user_loggedin):
-        return None
+    if (
+        has_request_context()
+        and not force_refresh
+        and hasattr(g, "logged_in_user_info")
+    ):
+        return g.logged_in_user_info
 
-    if has_request_context() and not force_refresh:
-        cached = getattr(g, "_logged_in_user_info", None)
-        if cached is not None:
-            return cached
+    if not (oidc and oidc.user_loggedin):
+        user_info = None
+        if has_request_context():
+            g.logged_in_user_info = user_info
+        return user_info
 
     profile = get_user_profile()
     user_info = build_user_info(profile)
     if user_info.get("linked_wii_no"):
         payload = None
         user_id = profile.get("sub") or profile.get("uuid")
-        session_payload = profile.get("achievements")
         try:
             if user_id:
-                user_data = {"uuid": user_id, "username": user_info.get("username")}
-                if session_payload:
-                    user_data["attributes"] = {"achievements": session_payload}
+                refresh_user = {
+                    **profile,
+                    "uuid": user_id,
+                    "username": user_info.get("username"),
+                }
                 payload, _ = refresh_achievements_for_user(
-                    user_data, force=force_refresh
+                    refresh_user, force=force_refresh
                 )
             else:
                 own_user = find_user_by_wii_number(user_info["linked_wii_no"][0])
@@ -448,12 +447,12 @@ def get_logged_in_user_info(force_refresh=False):
         except Exception as e:
             print(f"[ACHIEVEMENTS] session refresh failed: {e}")
             payload = None
-        if payload:
-            user_info["achievements"] = payload
-            store_session_achievements(payload)
+        user_info["achievements"] = payload
+        if payload is not None:
+            sync_achievements_to_session(payload)
         user_info["friends"] = _resolve_friends(user_info["linked_wii_no"][0])
     if has_request_context():
-        g._logged_in_user_info = user_info
+        g.logged_in_user_info = user_info
     return user_info
 
 
@@ -490,9 +489,7 @@ def recommendations():
     if sort_by not in ("recommendation_percent", "last_recommended"):
         sort_by = "recommendation_percent"
 
-    page = parse_int(request.args.get("page", "1"), 1)
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -568,9 +565,7 @@ def time_played():
     if sort_by not in ("time_played", "times_played", "last_played"):
         sort_by = "time_played"
 
-    page = parse_int(request.args.get("page", "1"), 1)
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -613,9 +608,7 @@ def favorites():
     if not serial_has_time_played(serial_prefixes):
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -669,9 +662,7 @@ def polls():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -706,9 +697,7 @@ def suggestions():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 
@@ -743,9 +732,7 @@ def contest_submissions():
     if not wii_numbers:
         return render_template("errors/not_linked.html", user_info=user_info), 400
 
-    page = parse_int(request.args.get("page", "1"), 1)
-    if page < 1:
-        page = 1
+    page = parse_page(request.args.get("page"))
     per_page = 30
     offset = (page - 1) * per_page
 

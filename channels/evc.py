@@ -103,6 +103,7 @@ def fetch_user_polls(wii_numbers, limit=30, offset=0, db_url=None):
     """
     polls = _run_query(query, wii_numbers, db_url)
 
+    # Join votes and predictions for each question_id so we don't make multiple queries
     question_ids = []
     for poll in polls:
         question_id = poll.get("question_id")

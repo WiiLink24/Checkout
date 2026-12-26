@@ -26,7 +26,6 @@
 
         <form method="POST" action="{{ url_for('auth_routes.takeout_export') }}" class="space-y-4" {% if not can_export
             %}disabled{% endif %}>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="space-y-3">
                 <label
                     class="flex items-center p-4 bg-gray-700 rounded-lg hover:bg-gray-750 transition cursor-pointer {% if not data_counts.recommendations %}opacity-50{% endif %}">

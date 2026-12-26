@@ -121,9 +121,10 @@ def _with_alpha(rgb, alpha):
     return (rgb[0], rgb[1], rgb[2], alpha)
 
 
-def generate_user_tag(friend_code):
+def generate_user_tag(friend_code, authentik_user=None):
     friend_code_normalized = normalize_serial(friend_code)
-    authentik_user = find_user_by_wii_number(friend_code_normalized)
+    if authentik_user is None:
+        authentik_user = find_user_by_wii_number(friend_code_normalized)
 
     if not authentik_user:
         return None

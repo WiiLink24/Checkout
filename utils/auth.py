@@ -1,4 +1,4 @@
-from flask import session
+from flask import has_request_context, session
 from utils.achievements import parse_achievements
 from utils.utils import generate_gravatar_url
 
@@ -6,6 +6,20 @@ from utils.utils import generate_gravatar_url
 def get_user_profile():
     """Get OIDC profile from session"""
     return session.get("oidc_auth_profile") or {}
+
+
+def sync_achievements_to_session(payload):
+    """Keep the current User's achievement payload in sync."""
+    if not has_request_context():
+        return
+    profile = get_user_profile()
+    if not profile:
+        return
+    profile["achievements"] = payload
+    attributes = profile.get("attributes")
+    if isinstance(attributes, dict):
+        attributes["achievements"] = payload
+    session["oidc_auth_profile"] = profile
 
 
 def build_user_info(profile):

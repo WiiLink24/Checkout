@@ -2,18 +2,9 @@ import os
 import atexit
 import fcntl
 import re
-import secrets
 from datetime import timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import (
-    Flask,
-    abort,
-    has_request_context,
-    render_template,
-    request,
-    send_file,
-    session as flask_session,
-)
+from flask import Flask, has_request_context, render_template, send_file
 import config
 from flask_oidc import OpenIDConnect
 from flask_session import Session
@@ -57,8 +48,6 @@ app.config["SESSION_REDIS"] = Redis(
 app.config["SESSION_PERMANENT"] = True
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_USE_SIGNER"] = True
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_HTTPONLY"] = True
 
 oidc = OpenIDConnect(app)
 Session(app)
@@ -87,31 +76,6 @@ app.jinja_env.filters["slugify"] = lambda value: re.sub(
     r"[^a-z0-9-]", "", str(value).lower().replace(" ", "-")
 )
 app.jinja_env.filters["user_theme"] = get_user_theme
-
-
-def generate_csrf_token():
-    token = flask_session.get("csrf_token")
-    if not token:
-        token = secrets.token_urlsafe(32)
-        flask_session["csrf_token"] = token
-    return token
-
-
-app.jinja_env.globals["csrf_token"] = generate_csrf_token
-
-
-@app.before_request
-def csrf_protect():
-    if request.method != "POST":
-        return
-    token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
-    expected = flask_session.get("csrf_token")
-    if (
-        not expected
-        or not token
-        or not secrets.compare_digest(str(token), str(expected))
-    ):
-        abort(400)
 
 
 @app.context_processor
@@ -150,7 +114,7 @@ app.register_blueprint(coupons_admin_bp)
 # Close all database connections when the server shuts down
 atexit.register(close_db_connections)
 
-# Only one worker may own the scheduler and startup cache generation.
+# Only one worker acts as the scheduler so we use a lock to prevent duplication.
 cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 os.makedirs(cache_dir, exist_ok=True)
 try:
@@ -159,9 +123,9 @@ try:
 except BlockingIOError:
     _scheduler_lock.close()
     _scheduler_lock = None
-
-if _scheduler_lock:
+else:
     scheduler = BackgroundScheduler()
+    # Generate top pages at midnight every day
     scheduler.add_job(generate_top_page_cache, "cron", hour=0, minute=0)
     scheduler.start()
 
@@ -172,6 +136,7 @@ if _scheduler_lock:
     ]
     cache_files = set(os.listdir(cache_dir)) if os.path.exists(cache_dir) else set()
     if not all(f in cache_files for f in required_cache_files):
+        # Only needed the first time the server is started from scratch
         print("Cache directory incomplete. Generating cache...")
         generate_top_page_cache()
 
