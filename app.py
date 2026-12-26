@@ -123,8 +123,7 @@ try:
 except BlockingIOError:
     _scheduler_lock.close()
     _scheduler_lock = None
-
-if _scheduler_lock:
+else:
     scheduler = BackgroundScheduler()
     # Generate top pages at midnight every day
     scheduler.add_job(generate_top_page_cache, "cron", hour=0, minute=0)
