@@ -51,7 +51,7 @@ def count_recommendations(serial_prefixes, use_cache=True):
         return 0
 
     query = f"""
-        SELECT COUNT(DISTINCT game_id) AS count
+        SELECT COUNT(DISTINCT LEFT(game_id, 3)) AS count
         FROM recommendations
         WHERE {where_clause}
     """
@@ -198,17 +198,17 @@ def fetch_recommendations(
             COALESCE(t.display_name, t.title_en, r.game_id) AS title,
             t.title_en, t.display_name, t.synopsis_en, t.genre, t.developer, t.publisher, t.region, t.game_type,
             t.release_year, t.rating_type, t.rating_value, t.input_controls, t.wifi_players, t.input_players,
-            (SELECT COUNT(*) FROM bookmarks bf WHERE bf.game_id = r.game_id) AS favorite_count
+            (SELECT COUNT(*) FROM bookmarks bf WHERE LEFT(bf.game_id, 3) = LEFT(r.game_id, 3)) AS favorite_count
         FROM recommendations r
         JOIN (
-            SELECT game_id, MAX(id) AS latest_id
+            SELECT LEFT(game_id, 3) AS title_prefix, MAX(id) AS latest_id
             FROM recommendations
             WHERE {where_clause}
-            GROUP BY game_id
+            GROUP BY LEFT(game_id, 3)
         ) latest ON latest.latest_id = r.id
         LEFT JOIN LATERAL (
             SELECT * FROM titles t
-            WHERE t.game_id = r.game_id OR SUBSTRING(t.game_id, 1, 4) = SUBSTRING(r.game_id, 1, 4)
+            WHERE LEFT(t.game_id, 3) = LEFT(r.game_id, 3)
             ORDER BY LENGTH(t.game_id) DESC, t.game_id
             LIMIT 1
         ) t ON true
