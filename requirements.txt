@@ -5,6 +5,7 @@ flask-oidc==2.4.0
 Authlib==1.9.12
 Flask-SQLAlchemy==3.1.1
 psycopg2-binary==2.9.12
+black
 APScheduler==3.11.3
 pillow==11.3.0
 colorgram.py==1.2.0

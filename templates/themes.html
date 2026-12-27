@@ -107,26 +107,24 @@
                         <span class="flex flex-row items-center gap-3 text-sm text-[var(--user-soft)]"><img src="/static/icon/lock.svg" alt="Locked" class="w-5 h-5 invert"> Locked</span>
                         {% endif %}
                         {% if active and theme.id != 'default' %}
-                        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="deactivate"><input type="hidden"
+                        <form method="post"><input type="hidden" name="action" value="deactivate"><input type="hidden"
                             name="theme_id" value="default"><button
                             class="theme-btn border rounded-lg px-4 py-2 text-sm text-white">Use default</button>
                         </form>
                         {% elif active and theme.id == 'default' %}
                         {% elif not active and theme.id == 'default' %}
-                        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="deactivate"><input type="hidden"
+                        <form method="post"><input type="hidden" name="action" value="deactivate"><input type="hidden"
                             name="theme_id" value="default"><button
                             class="theme-btn border rounded-lg px-4 py-2 text-sm text-white">Use default</button>
                         </form>
                         {% elif owned %}
-                        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="activate"><input type="hidden"
+                        <form method="post"><input type="hidden" name="action" value="activate"><input type="hidden"
                                 name="theme_id" value="{{ theme.id }}"><button
                                 class="theme-btn bg-[var(--user-soft)] border rounded-lg px-4 py-2 text-sm text-white">Activate</button>
                         </form>
                         {% else %}
                         <form method="post"
-                            data-confirm="Unlock {{ theme.name }} for {{ theme.price }} points?"><input
-                                type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input
+                            onsubmit="return confirm('Unlock ' + {{ theme.name|tojson }} + ' for {{ theme.price }} points?');"><input
                                 type="hidden" name="action" value="unlock"><input type="hidden"
                                 name="theme_id" value="{{ theme.id }}"><button
                                 class="theme-btn border rounded-lg px-4 py-2 text-sm text-white">Unlock</button>

@@ -1,4 +1,4 @@
-"""Initial checkout schema: coupons, coupon_redemptions, friends
+"""Initial checkout schema: coupons, coupon_redemptions, friends, theme_purchases
 
 Revision ID: 0001
 Revises:
@@ -17,7 +17,9 @@ depends_on = None
 
 def upgrade():
     bind = op.get_bind()
-    bind.execute(sa.text("""
+    bind.execute(
+        sa.text(
+            """
             CREATE TABLE IF NOT EXISTS coupons (
                 uuid UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                 coupon_code TEXT NOT NULL,
@@ -42,21 +44,27 @@ def upgrade():
                 ON coupon_redemptions (coupon_uuid);
 
             CREATE TABLE IF NOT EXISTS friends (
-                follower_wii_number VARCHAR(16) NOT NULL,
-                followed_wii_number VARCHAR(16) NOT NULL,
+                follower_wii_number VARCHAR(20) NOT NULL,
+                followed_wii_number VARCHAR(20) NOT NULL,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 PRIMARY KEY (follower_wii_number, followed_wii_number)
             );
 
             CREATE INDEX IF NOT EXISTS idx_friends_followed
                 ON friends (followed_wii_number);
-            """))
+            """
+        )
+    )
 
 
 def downgrade():
     bind = op.get_bind()
-    bind.execute(sa.text("""
+    bind.execute(
+        sa.text(
+            """
             DROP TABLE IF EXISTS friends;
             DROP TABLE IF EXISTS coupon_redemptions;
             DROP TABLE IF EXISTS coupons;
-            """))
+            """
+        )
+    )
