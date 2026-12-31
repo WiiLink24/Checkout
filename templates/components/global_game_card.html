@@ -1,19 +1,31 @@
-<div class="relative rounded-2xl theme-card border shadow-xl overflow-hidden">
     {% set cover = namespace(url='', fallback='') %}
     {% set vt_name = namespace(name='') %}
     {% set cover_game = game %}
     {% include "components/game_cover_vars.html" %}
     {% include "components/vt_cover_name.html" %}
+{% set modal_source = "recommendations" %}
+{% if score_type == "most_played" %}
+{% set modal_source = "time_played" %}
+{% elif score_type == "most_favorited" %}
+{% set modal_source = "favorites" %}
+{% endif %}
+<button type="button"
+    data-modal-open data-source="{{ modal_source }}" data-title="{{ game.title_en or game.title }}"
+                    data-game-id="{{ game.game_id }}" data-cover-url="{{ cover.url }}"
+                    data-cover-fallback="{{ cover.fallback }}" data-release-year="{{ game.release_year or '' }}"
+                    data-release-month="{{ game.release_month or '' }}" data-release-day="{{ game.release_day or '' }}"
+                    data-genre="{{ game.genre or '' }}" data-developer="{{ game.developer or '' }}"
+                    data-publisher="{{ game.publisher or '' }}" data-rating-type="{{ game.rating_type or '' }}"
+                    data-rating-value="{{ game.rating_value or '' }}" data-synopsis="{{ game.synopsis_en or '' }}"
+                    data-favorite-count="{{ game.favorite_count or 0 }}"
+                    data-favorite-user-count="{{ game.user_count or 0 }}" {%- if game.input_controls %}
+                    data-input-controls='{{ game.input_controls | tojson }}' {% endif %}
+                    data-wifi-players="{{ game.wifi_players or 0 }}" data-input-players="{{ game.input_players or 0 }}"
+    class="relative rounded-2xl theme-card border shadow-xl overflow-hidden text-left w-full cursor-pointer transition duration-200 hover:scale-105">
     <div class="absolute inset-x-0 top-0 h-44 bg-center bg-cover blur-lg opacity-10"
         style="background-image: url('{{ cover.url }}'); -webkit-mask-image: linear-gradient(to bottom, rgba(255,255,255,1), rgba(255,255,255,0)); mask-image: linear-gradient(to bottom, rgba(255,255,255,1), rgba(255,255,255,0));">
     </div>
     <div class="h-full flex flex-col justify-between relative p-6">
-        {% set modal_source = "recommendations" %}
-        {% if score_type == "most_played" %}
-        {% set modal_source = "time_played" %}
-        {% elif score_type == "most_favorited" %}
-        {% set modal_source = "favorites" %}
-        {% endif %}
         <span>
             <div class="flex items-center justify-between gap-6">
                 <span class="flex items-center gap-4">
@@ -34,13 +46,13 @@
                                 class="h-8 object-contain">{% endif %}
                             {% if game.genre %}
                             {% set genres = game.genre.split(',') %}
-                            <span class="px-3 py-1 rounded-full bg-gray-900/60">
+                            <span class="px-3 py-1 !bg-[var(--user-soft)] !text-[var(--user-dark)] rounded-full theme-chip">
                                 {% for genre in genres[:3] %}
                                 {{ genre.strip().upper() }}{% if not loop.last %} | {% endif %}
                                 {% endfor %}
                             </span>
                             {% endif %}
-                            {% if game.publisher %}<span class="px-3 py-1 rounded-full bg-gray-900/60">{{ game.publisher
+                            {% if game.publisher %}<span class="px-3 py-1 !bg-[var(--user-soft)] !text-[var(--user-dark)] rounded-full theme-chip">{{ game.publisher
                                 }}</span>{% endif %}
                         </div>
                     </span>
@@ -101,21 +113,5 @@
             </div>
             {% endif %}
         </span>
-        <div class="mt-5 flex items-center justify-end">
-            <button
-                class="px-3 py-2 text-xs uppercase tracking-wider theme-btn text-white rounded-lg border transition"
-                data-modal-open data-source="{{ modal_source }}" data-title="{{ game.title_en or game.title }}"
-                data-game-id="{{ game.game_id }}" data-cover-url="{{ cover.url }}"
-                data-cover-fallback="{{ cover.fallback }}" data-release-year="{{ game.release_year or '' }}"
-                data-release-month="{{ game.release_month or '' }}" data-release-day="{{ game.release_day or '' }}"
-                data-genre="{{ game.genre or '' }}" data-developer="{{ game.developer or '' }}"
-                data-publisher="{{ game.publisher or '' }}" data-rating-type="{{ game.rating_type or '' }}"
-                data-rating-value="{{ game.rating_value or '' }}" data-synopsis="{{ game.synopsis_en or '' }}"
-                data-favorite-count="{{ game.favorite_count or 0 }}"
-                data-favorite-user-count="{{ game.user_count or 0 }}" {%- if game.input_controls %}
-                data-input-controls='{{ game.input_controls | tojson }}' {% endif %}
-                data-wifi-players="{{ game.wifi_players or 0 }}" data-input-players="{{ game.input_players or 0 }}">View
-                details</button>
-        </div>
     </div>
-</div>
+</button>
