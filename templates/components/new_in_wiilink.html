@@ -8,7 +8,6 @@
             </span>
 
             <span class="review2026_callout-group">
-                <h2 class="review2026_callout-text">What a fun year it has been!</h2>
                 <p class="review2026_callout-subtext">WiiLink's new personalized year in review 2026 can now be
                     requested!</p>
                 <a class="review2026_callout-button" href="https://review.wiilink.ca" target="_blank" rel="noopener">
@@ -147,7 +146,7 @@
     }
 
     .review2026_callout-button {
-        background-color: #0059ff;
+        background-color: var(--user-base);
         color: #ffffff !important;
         border: none;
         padding: 10px 20px;
@@ -163,7 +162,7 @@
     }
 
     .review2026_callout-button:hover {
-        background-color: #0073e6;
+        background-color: var(--user-soft);
     }
 
     .review2026_bg-gradient {
@@ -176,7 +175,7 @@
     .wifilm-pillar {
         position: relative;
         width: 100%;
-        height: clamp(300px, 42vh, 420px);
+        height: 300px;
         border-radius: 0.75rem;
         overflow: hidden;
         background-color: var(--user-dark, #030712);
@@ -199,7 +198,6 @@
 
     .wifilm-stage {
         filter: brightness(0.6);
-        transform: translateY(-120px);
         position: absolute;
         inset: 0;
         z-index: 1;

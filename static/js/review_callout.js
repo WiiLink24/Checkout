@@ -63,7 +63,7 @@ function boot(section) {
     stage.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
     camera.lookAt(0, 0, 1);
 
     const geo = new THREE.PlaneGeometry(TW, TH);
