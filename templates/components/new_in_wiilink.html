@@ -1,6 +1,27 @@
-{% if open_contests or latest_poll or latest_news or kirby_episodes or nintendo_banners %}
 <section class="home-reveal mb-10">
-    <div class="flex flex-col md:flex-row gap-3">
+    <div class="wifilm-pillar" aria-label="WiiLink 2026 Year in Review">
+        <div class="review2026_bg-gradient" aria-hidden="true"></div>
+        <div class="review2026_callout">
+            <span class="review2026_callout-group">
+                <img class="review2026_callout-image" src="/static/img/review2026_logo.png"
+                    alt="WiiLink 2026 Year in Review" />
+            </span>
+
+            <span class="review2026_callout-group">
+                <p class="review2026_callout-subtext">WiiLink's new personalized year in review 2026 can now be
+                    requested!</p>
+                <a class="review2026_callout-button" href="https://review.wiilink.ca" target="_blank" rel="noopener">
+                    <img src="/static/icon/playing-cards-fan.svg" class="w-5 h-5 invert" alt="" />
+                    Request your review
+                </a>
+            </span>
+        </div>
+        <div class="wifilm-stripes" aria-hidden="true"></div>
+        <div class="wifilm-stage" aria-hidden="true"></div>
+    </div>
+
+    {% if open_contests or latest_poll or latest_news or kirby_episodes or nintendo_banners %}
+    <div class="flex flex-col md:flex-row gap-3 mt-3">
         <div class="grid grid-cols-2 gap-3 md:contents">
             {% if open_contests %}
             <a class="{% if not latest_poll %} col-span-2 md:col-span-1 {% endif %} flex-1 justify-between p-3 min-w-0 rounded-xl theme-card-inner !bg-[var(--user-dark)] hover:scale-105 p-3 flex flex-col items-center gap-2 text-sm text-white font-semibold transition hover:bg-[var(--user-dark)]/70"
@@ -82,5 +103,133 @@
         </div>
         {% endif %}
     </div>
+    {% endif %}
 </section>
-{% endif %}
+
+<style>
+    .review2026_callout {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 32px;
+        text-align: left;
+        color: #fff;
+        z-index: 3;
+    }
+
+    .review2026_callout-group {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .review2026_callout-image {
+        max-width: min(280px, 65%);
+        height: auto;
+    }
+
+    .review2026_callout-text {
+        font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+        font-weight: 700;
+        line-height: 1.1;
+        margin: 0;
+    }
+
+    .review2026_callout-subtext {
+        font-size: clamp(1rem, 1.8vw, 1.35rem);
+        margin: 0 0 6px;
+        opacity: 0.92;
+    }
+
+    .review2026_callout-button {
+        background-color: var(--user-base);
+        color: #ffffff !important;
+        border: none;
+        padding: 10px 20px;
+        font-size: 1.05rem;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        transition: background-color 0.2s ease;
+    }
+
+    .review2026_callout-button:hover {
+        background-color: var(--user-soft);
+    }
+
+    .review2026_bg-gradient {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to right, var(--user-dark, #030712), transparent);
+        z-index: 2;
+    }
+
+    .wifilm-pillar {
+        position: relative;
+        width: 100%;
+        height: 300px;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        background-color: var(--user-dark, #030712);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+        touch-action: pan-y;
+    }
+
+    .wifilm-stripes {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background-image: repeating-linear-gradient(
+            180deg,
+            var(--user-base, #111827) 0 8px,
+            var(--user-dark, #030712) 8px 16px
+        );
+        background-size: 100% 16px;
+        animation: wifilm-stripes 2.2s linear infinite;
+    }
+
+    .wifilm-stage {
+        filter: brightness(0.6);
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+    }
+
+    .wifilm-stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    @keyframes wifilm-stripes {
+        to {
+            background-position: 0 -16px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .wifilm-stripes {
+            animation: none;
+        }
+    }
+
+    @media only screen and (max-width: 640px) {
+        .review2026_callout {
+            padding: 20px;
+        }
+
+        .wifilm-pillar {
+            height: 300px;
+        }
+    }
+</style>
+
+<script type="module" src="/static/js/review_callout.js"></script>
